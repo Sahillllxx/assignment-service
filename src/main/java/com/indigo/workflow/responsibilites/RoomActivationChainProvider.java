@@ -83,7 +83,7 @@ class RoomActivationChainProvider {
     private Responsibility<RoomActivationContext> handleSearch(
             SearchClient<FlightRoomDetails, List<String>> searchClient, DeskAssignmentMapper mapper) {
         return new SearchEngineResponsibility<>(
-                searchClient, RoomActivationContext::getRoomDetail, mapper::appendAssignments);
+                searchClient, RoomActivationContext::getRoomDetail, mapper::appendDeskAssignments);
     }
 
     private Responsibility<RoomActivationContext> handleDiffProcessing(DeskAssignmentDiffService service) {

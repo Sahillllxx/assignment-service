@@ -1,4 +1,4 @@
-package com.indigo.cosntants;
+package com.indigo.constants;
 
 public class CacheConstants {
     public static final String FLIGHT_DESK_MAP = "flight-desk-map";

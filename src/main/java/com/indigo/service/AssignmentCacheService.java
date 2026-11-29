@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.indigo.config.AssignmentRedisProperties;
-import com.indigo.cosntants.CacheConstants;
+import com.indigo.constants.CacheConstants;
 import com.indigo.design.cor.responsibilities.cache.CacheClient;
 import com.indigo.model.FlightAssignment;
 import com.indigo.model.context.DeskAssignmentDiff;
@@ -32,6 +32,12 @@ public final class AssignmentCacheService implements CacheClient<RoomActivationC
     public Boolean put(String flightId, RoomActivationContext context) {
         FlightAssignment assignment = Objects.requireNonNull(context.getSavedAssignment(), "Saved assignment is required");
         DeskAssignmentDiff diff = Objects.requireNonNull(context.getDeskAssignmentDiff(), "Desk diff is required");
+        return syncAssignment(flightId, assignment, diff);
+    }
+
+    public Boolean syncAssignment(String flightId, FlightAssignment assignment, DeskAssignmentDiff diff) {
+        Objects.requireNonNull(assignment, "Saved assignment is required");
+        Objects.requireNonNull(diff, "Desk diff is required");
         if (!flightId.equals(assignment.getFlightId())) {
             throw new IllegalArgumentException("Cache key must match saved assignment flight ID");
         }

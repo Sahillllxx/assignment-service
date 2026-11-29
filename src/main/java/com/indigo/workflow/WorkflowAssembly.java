@@ -2,11 +2,14 @@ package com.indigo.workflow;
 
 import com.indigo.design.adapter.RoomActivationAdapter;
 import com.indigo.design.adapter.RoomArchiveAdapter;
+import com.indigo.design.adapter.TimelineAdapter;
 import com.indigo.design.cor.ResponsibilityChain;
 import com.indigo.model.context.RoomActivationContext;
 import com.indigo.model.context.RoomArchiveContext;
+import com.indigo.model.context.TimelineContext;
 import com.indigo.model.event.FlightRoomActivatedEvent;
 import com.indigo.model.event.FlightRoomArchivedEvent;
+import com.indigo.model.event.TimelineUpdateEvent;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,4 +31,10 @@ public class WorkflowAssembly {
         return new EventWorkFlowProcessor<>(adapter, chain);
     }
 
+    @Bean
+    EventWorkFlowProcessor<TimelineUpdateEvent, TimelineContext> timelineEventProcessor(
+            TimelineAdapter adapter,
+            @Qualifier("timelineChain") ResponsibilityChain<TimelineContext> chain) {
+        return new EventWorkFlowProcessor<>(adapter, chain);
+    }
 }

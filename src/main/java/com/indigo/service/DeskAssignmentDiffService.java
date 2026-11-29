@@ -4,6 +4,7 @@ import com.indigo.design.cor.ChainDecision;
 import com.indigo.model.FlightAssignment;
 import com.indigo.model.context.DeskAssignmentDiff;
 import com.indigo.model.context.RoomActivationContext;
+import com.indigo.model.context.TimelineContext;
 import com.indigo.model.event.AssignmentEntry;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +20,22 @@ public final class DeskAssignmentDiffService {
     public ChainDecision process(RoomActivationContext context) {
         Objects.requireNonNull(context, "Room activation context is required");
         FlightAssignment existing = context.getExistingAssignment();
-        Set<String> matchedDesks = new LinkedHashSet<>(Objects.requireNonNull(context.getAssignedDeskIds(), "Search desk IDs are required"));
+        String flightId = existing == null ? context.requireFlightId() : existing.getFlightId();
+        context.setDeskAssignmentDiff(calculate(flightId, existing, context.getAssignedDeskIds(), context.getAssignments(), context.isWasReactivated()));
+        return ChainDecision.CONTINUE;
+    }
+
+    public ChainDecision process(TimelineContext context) {
+        Objects.requireNonNull(context, "Timeline context is required");
+        context.setDeskAssignmentDiff(calculate(
+                context.getResolvedFlightId(), context.getExistingAssignment(), context.getAssignedDeskIds(),
+                context.getAssignments(), false));
+        return ChainDecision.CONTINUE;
+    }
+
+    public DeskAssignmentDiff calculate(String flightId, FlightAssignment existing, List<String> matchedDeskIds,
+                                        List<AssignmentEntry> searchEntries, boolean wasReactivated) {
+        Set<String> matchedDesks = new LinkedHashSet<>(Objects.requireNonNull(matchedDeskIds, "Search desk IDs are required"));
         List<FlightAssignment.AssignmentEntry> existingEntries = existingEntries(existing);
         Set<String> oldDesks = existingDeskIds(existing);
         Set<String> manualDesks = manualDeskIds(existingEntries);
@@ -28,23 +44,23 @@ public final class DeskAssignmentDiffService {
         Set<String> addedDesks = new LinkedHashSet<>(matchedDesks);
         addedDesks.removeAll(oldDesks);
         Set<String> removedDesks = removedDeskIds(oldDesks, existingEntries, matchedDesks, manualDesks);
-        if (context.isWasReactivated()) {
+        if (wasReactivated) {
             addedDesks.addAll(finalDesks);
         }
 
         boolean hasChanges = !addedDesks.isEmpty() || !removedDesks.isEmpty();
         Instant now = Instant.now();
         List<FlightAssignment.AssignmentEntry> entries = buildEntries(
-                existingEntries, context.getAssignments(), oldDesks, removedDesks);
-        FlightAssignment assignment = buildAssignment(context, existing, finalDesks, entries, hasChanges, now);
-        context.setDeskAssignmentDiff(DeskAssignmentDiff.builder()
+                existingEntries, searchEntries, oldDesks, removedDesks);
+
+        FlightAssignment assignment = buildAssignment(flightId, existing, finalDesks, entries, hasChanges, now);
+        return DeskAssignmentDiff.builder()
                 .assignment(assignment)
                 .addedDeskIds(List.copyOf(addedDesks))
                 .removedDeskIds(List.copyOf(removedDesks))
                 .finalDeskIds(List.copyOf(finalDesks))
                 .hasChanges(hasChanges)
-                .build());
-        return ChainDecision.CONTINUE;
+                .build();
     }
 
     private List<FlightAssignment.AssignmentEntry> existingEntries(FlightAssignment assignment) {
@@ -120,12 +136,12 @@ public final class DeskAssignmentDiffService {
         return result;
     }
 
-    private FlightAssignment buildAssignment(RoomActivationContext context, FlightAssignment existing,
+    private FlightAssignment buildAssignment(String flightId, FlightAssignment existing,
                                              Set<String> finalDesks, List<FlightAssignment.AssignmentEntry> entries,
                                              boolean hasChanges, Instant now) {
         if (existing == null) {
             return FlightAssignment.builder()
-                    .flightId(context.requireFlightId())
+                    .flightId(Objects.requireNonNull(flightId, "Flight ID is required"))
                     .assignedDeskIds(new ArrayList<>(finalDesks))
                     .assignments(entries)
                     .isActive(true)

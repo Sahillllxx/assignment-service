@@ -3,6 +3,7 @@ package com.indigo.mapper;
 import com.indigo.model.FlightAssignment;
 import com.indigo.model.context.DeskAssignmentDiff;
 import com.indigo.model.context.RoomActivationContext;
+import com.indigo.model.context.TimelineContext;
 import com.indigo.model.event.AssignmentEventType;
 import com.indigo.model.event.AssignmentUpdateReason;
 import com.indigo.model.event.FlightRoomAssignedEvent;
@@ -22,6 +23,27 @@ public final class AssignmentEventMapper {
                 .eventType(AssignmentEventType.ASSIGNMENT_CHANGED)
                 .updateReason(context.isWasReactivated()
                         ? AssignmentUpdateReason.ROOM_REACTIVATED : AssignmentUpdateReason.ACTIVE_ROOM)
+                .flightId(assignment.getFlightId())
+                .addedDeskIds(diff.getAddedDeskIds())
+                .removedDeskIds(diff.getRemovedDeskIds())
+                .assignedDeskIds(assignment.getAssignedDeskIds())
+                .assignedUserIds(assignment.getAssignedUserIds())
+                .removedUserIds(List.of())
+                .timestamp(Instant.now())
+                .build();
+    }
+
+    public FlightRoomAssignedEvent map(TimelineContext context) {
+        Objects.requireNonNull(context, "Timeline context is required");
+        FlightAssignment assignment = Objects.requireNonNull(context.getSavedAssignment(), "Saved assignment is required");
+        DeskAssignmentDiff diff = Objects.requireNonNull(context.getDeskAssignmentDiff(), "Desk assignment diff is required");
+        AssignmentUpdateReason reason = Objects.requireNonNull(context.getUpdateReason(), "Timeline update reason is required");
+        if (reason != AssignmentUpdateReason.TAIL_SWAP && reason != AssignmentUpdateReason.TERMINAL_CHANGE) {
+            throw new IllegalArgumentException("Invalid timeline update reason: " + reason);
+        }
+        return FlightRoomAssignedEvent.builder()
+                .eventType(AssignmentEventType.ASSIGNMENT_CHANGED)
+                .updateReason(reason)
                 .flightId(assignment.getFlightId())
                 .addedDeskIds(diff.getAddedDeskIds())
                 .removedDeskIds(diff.getRemovedDeskIds())
