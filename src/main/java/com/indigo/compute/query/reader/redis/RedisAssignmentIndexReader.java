@@ -22,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 public class RedisAssignmentIndexReader implements AssignmentIndexReader {
     private static final TypeReference<Map<String, List<DeskAssignmentRule>>> RULE_INDEX =
             new TypeReference<>() { };
-    private static final TypeReference<Map<String, List<String>>> AIRCRAFT_ZONE_INDEX =
+    private static final TypeReference<Map<String, String>> AIRCRAFT_ZONE_INDEX =
             new TypeReference<>() { };
 
     private final RedisTemplate<String, Object> redisTemplate;
@@ -53,7 +53,7 @@ public class RedisAssignmentIndexReader implements AssignmentIndexReader {
         return value == null ? Map.of() : objectMapper.convertValue(value, RULE_INDEX);
     }
 
-    private Map<String, List<String>> aircraftZoneIndex(Object value) {
+    private Map<String, String> aircraftZoneIndex(Object value) {
         return value == null ? Map.of() : objectMapper.convertValue(value, AIRCRAFT_ZONE_INDEX);
     }
 

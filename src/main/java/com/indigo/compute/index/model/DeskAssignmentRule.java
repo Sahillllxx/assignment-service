@@ -2,6 +2,7 @@ package com.indigo.compute.index.model;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,7 +20,7 @@ public class DeskAssignmentRule {
     private String subDepartmentId;
     private String criteriaType;
     private List<String> selectedZones;
-    private List<StationTerminalSelection> selectedStations;
+    private Set<String> normalizedTerminalNames;
     private List<String> selectedTails;
     private List<String> selectedAircraftTypes;
     private List<String> selectedFlightTypes;
@@ -31,14 +32,4 @@ public class DeskAssignmentRule {
     private Instant createdAt;
     private String updatedBy;
     private Instant updatedAt;
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class StationTerminalSelection {
-        private String iata;
-        private String stationName;
-        private List<String> terminalNames;
-    }
 }

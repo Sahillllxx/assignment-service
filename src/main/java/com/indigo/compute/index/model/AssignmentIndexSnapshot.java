@@ -12,7 +12,7 @@ public class AssignmentIndexSnapshot {
     private Map<String, List<DeskAssignmentRule>> aircraftRegistrationIndexes;
     private Map<String, List<DeskAssignmentRule>> aircraftTypeIndexes;
     private Map<String, List<DeskAssignmentRule>> zoneIndexes;
-    private Map<String, List<String>> aircraftZoneIndexes;
+    private Map<String, String> aircraftZoneIndexes;
 
     public static AssignmentIndexSnapshot empty() {
         AssignmentIndexSnapshot snapshot = new AssignmentIndexSnapshot();

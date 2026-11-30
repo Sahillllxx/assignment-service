@@ -11,14 +11,16 @@ public final class QueryIndexLookup {
     }
 
     public static <T> List<T> values(Map<String, List<T>> index, String key) {
+        List<T> values = value(index, key);
+        return values == null ? List.of() : values;
+    }
+
+    public static <T> T value(Map<String, T> index, String key) {
         if (index == null || !StringUtils.hasText(key)) {
-            return List.of();
+            return null;
         }
         String trimmed = key.trim();
-        List<T> values = index.get(trimmed.toUpperCase(Locale.ROOT));
-        if (values == null) {
-            values = index.get(trimmed);
-        }
-        return values == null ? List.of() : values;
+        T value = index.get(trimmed.toUpperCase(Locale.ROOT));
+        return value != null ? value : index.get(trimmed);
     }
 }

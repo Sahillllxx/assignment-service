@@ -2,6 +2,7 @@ package com.indigo.compute.query.strategy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -20,23 +21,20 @@ public class AircraftRegistrationDeskMatchStrategy implements DeskMatchStrategy 
 
     @Override
     public List<DeskAssignmentRule> match(FlightRoomDetails room, AssignmentIndexSnapshot indexes) {
-        if (!supports(room) || indexes == null) {
+        if (Objects.isNull(indexes) || !supports(room)) {
             return List.of();
         }
-        String registration = room.getAircraftRegistration().trim();
-        List<DeskAssignmentRule> matches = new ArrayList<>();
-        addRules(matches, QueryIndexLookup.values(indexes.getAircraftRegistrationIndexes(), registration));
-        for (String zone : QueryIndexLookup.values(indexes.getAircraftZoneIndexes(), registration)) {
-            addRules(matches, QueryIndexLookup.values(indexes.getZoneIndexes(), zone));
-        }
-        return matches;
-    }
 
-    private void addRules(List<DeskAssignmentRule> matches, List<DeskAssignmentRule> rules) {
-        for (DeskAssignmentRule rule : rules) {
-            if (rule != null) {
-                matches.add(rule);
-            }
-        }
+        String registration = room.getAircraftRegistration();
+        List<DeskAssignmentRule> tailRules = QueryIndexLookup.values(indexes.getAircraftRegistrationIndexes(), registration);
+
+        String zone = QueryIndexLookup.value(indexes.getAircraftZoneIndexes(), registration);
+        List<DeskAssignmentRule> zoneRules = QueryIndexLookup.values(indexes.getZoneIndexes(), zone);
+
+        List<DeskAssignmentRule> matches = new ArrayList<>(tailRules.size() + zoneRules.size());
+        matches.addAll(tailRules);
+        matches.addAll(zoneRules);
+
+        return matches;
     }
 }
