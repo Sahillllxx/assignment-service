@@ -23,7 +23,7 @@ public class DeskAssignmentRule {
     private Set<String> normalizedTerminalNames;
     private List<String> selectedTails;
     private List<String> selectedAircraftTypes;
-    private List<String> selectedFlightTypes;
+    private Set<String> normalizedFlightTypes;
     @Builder.Default
     private boolean isActive = true;
     @Builder.Default

@@ -1,9 +1,12 @@
 package com.indigo.compute.query.strategy;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 import com.indigo.compute.index.model.AssignmentIndexSnapshot;
 import com.indigo.compute.index.model.DeskAssignmentRule;
@@ -20,25 +23,31 @@ public class AircraftTypeDeskMatchStrategy implements DeskMatchStrategy {
 
     @Override
     public List<DeskAssignmentRule> match(FlightRoomDetails room, AssignmentIndexSnapshot indexes) {
-        if (!supports(room) || indexes == null) {
+        if (Objects.isNull(indexes) || !supports(room) || CollectionUtils.isEmpty(indexes.getAircraftTypeIndexes())) {
             return List.of();
         }
-        List<DeskAssignmentRule> matches = new ArrayList<>();
-        for (DeskAssignmentRule rule : QueryIndexLookup.values(indexes.getAircraftTypeIndexes(), room.getAircraftType())) {
-            if (rule != null && flightTypeMatches(rule.getSelectedFlightTypes(), room.getFlightType())) {
-                matches.add(rule);
-            }
+
+        List<DeskAssignmentRule> typeMatches =
+                QueryIndexLookup.values(indexes.getAircraftTypeIndexes(), room.getAircraftType());
+        if (typeMatches.isEmpty()) {
+            return List.of();
         }
-        return matches;
+
+        String normalizedFlightType = normalizeFlightType(room.getFlightType());
+        return typeMatches.stream()
+                .filter(Objects::nonNull)
+                .filter(rule -> matchesFlightType(rule.getNormalizedFlightTypes(), normalizedFlightType))
+                .toList();
     }
 
-    private boolean flightTypeMatches(List<String> selected, String flightType) {
-        if (selected == null || selected.isEmpty()) {
+    private boolean matchesFlightType(Set<String> configuredFlightTypes, String normalizedFlightType) {
+        if (CollectionUtils.isEmpty(configuredFlightTypes)) {
             return true;
         }
-        if (!StringUtils.hasText(flightType)) {
-            return false;
-        }
-        return selected.stream().anyMatch(value -> value != null && value.trim().equalsIgnoreCase(flightType.trim()));
+        return !normalizedFlightType.isEmpty() && configuredFlightTypes.contains(normalizedFlightType);
+    }
+
+    private String normalizeFlightType(String flightType) {
+        return StringUtils.hasText(flightType) ? flightType.trim().toUpperCase(Locale.ROOT) : "";
     }
 }

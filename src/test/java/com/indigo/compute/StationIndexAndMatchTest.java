@@ -227,4 +227,77 @@ class StationIndexAndMatchTest {
                 .build());
         assertEquals(Set.of("DESK-TAIL-IVA", "DESK-ZONE-NORTH"), matchedDesks);
     }
+
+    @Test
+    void matchesAircraftTypeWithPreNormalizedFlightTypeSet() throws Exception {
+        DeskAssignmentConfig domesticA320 = DeskAssignmentConfig.builder()
+                .id("cfg-type-dom")
+                .deskId("DESK-A320-DOM")
+                .criteriaType("AIRCRAFT_TYPE")
+                .selectedAircraftTypes(List.of(" a320 "))
+                .selectedFlightTypes(List.of(" domestic ", "charter"))
+                .build();
+
+        DeskAssignmentConfig wildcardA320 = DeskAssignmentConfig.builder()
+                .id("cfg-type-all")
+                .deskId("DESK-A320-ALL")
+                .criteriaType("AIRCRAFT_TYPE")
+                .selectedAircraftTypes(List.of("A320"))
+                .selectedFlightTypes(List.of())
+                .build();
+
+        DefaultIndexGenerationService generationService = new DefaultIndexGenerationService(List.of(
+                new StationIndexBuilder(),
+                new AircraftRegistrationIndexBuilder(),
+                new AircraftTypeIndexBuilder(),
+                new ZoneIndexBuilder(),
+                new AircraftZoneIndexBuilder()));
+
+        AssignmentIndexSnapshot generated = generationService.generate(AssignmentSourceData.builder()
+                .configs(List.of(domesticA320, wildcardA320))
+                .aircraftMasters(List.of())
+                .build());
+
+        ObjectMapper objectMapper = createObjectMapper();
+        Jackson2JsonRedisSerializer<Object> redisSerializer =
+                new Jackson2JsonRedisSerializer<>(objectMapper.copy(), Object.class);
+
+        byte[] serializedBytes = redisSerializer.serialize(generated.getAircraftTypeIndexes());
+        assertNotNull(serializedBytes);
+        Map<String, List<DeskAssignmentRule>> deserializedTypeIndex =
+                objectMapper.convertValue(redisSerializer.deserialize(serializedBytes), RULE_INDEX);
+
+        assertEquals(Set.of("DOMESTIC", "CHARTER"),
+                deserializedTypeIndex.get("A320").get(0).getNormalizedFlightTypes());
+        assertEquals(Set.of(),
+                deserializedTypeIndex.get("A320").get(1).getNormalizedFlightTypes());
+
+        AssignmentIndexSnapshot redisSnapshot = AssignmentIndexSnapshot.empty();
+        redisSnapshot.setAircraftTypeIndexes(deserializedTypeIndex);
+
+        DefaultDeskQueryService queryService = new DefaultDeskQueryService(
+                room -> redisSnapshot,
+                List.of(
+                        new StationDeskMatchStrategy(),
+                        new AircraftRegistrationDeskMatchStrategy(),
+                        new AircraftTypeDeskMatchStrategy()));
+
+        assertEquals(Set.of("DESK-A320-DOM", "DESK-A320-ALL"),
+                queryService.searchDesks(FlightRoomDetails.builder()
+                        .aircraftType("A320")
+                        .flightType("Domestic")
+                        .build()));
+
+        assertEquals(Set.of("DESK-A320-ALL"),
+                queryService.searchDesks(FlightRoomDetails.builder()
+                        .aircraftType("A320")
+                        .flightType("International")
+                        .build()));
+
+        assertEquals(Set.of("DESK-A320-ALL"),
+                queryService.searchDesks(FlightRoomDetails.builder()
+                        .aircraftType("A320")
+                        .flightType(null)
+                        .build()));
+    }
 }

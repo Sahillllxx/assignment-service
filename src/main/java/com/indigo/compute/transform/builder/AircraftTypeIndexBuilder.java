@@ -1,6 +1,7 @@
 package com.indigo.compute.transform.builder;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -27,7 +28,8 @@ public class AircraftTypeIndexBuilder implements IndexBuilder {
         if (rule.getSelectedAircraftTypes() == null) {
             return Stream.empty();
         }
-        return rule.getSelectedAircraftTypes().stream().filter(Objects::nonNull).map(String::trim)
+        return rule.getSelectedAircraftTypes().stream().filter(Objects::nonNull)
+                .map(value -> value.trim().toUpperCase(Locale.ROOT))
                 .filter(value -> !value.isEmpty()).distinct();
     }
 }
