@@ -22,7 +22,10 @@ public class FlightRoomArchiveConsumer {
 
     @KafkaListener(topics = "${converse.kafka.topics.room-archive}")
     public void handleRoomArchive(@Payload EventEnvelope<?> eventEnvelope, Acknowledgment acknowledgment) {
-        eventConsumerHandler.handle(eventEnvelope, acknowledgment, FlightRoomArchivedEvent.class,eventWorkFlowProcessor::process);
+        eventConsumerHandler.handle(eventEnvelope, acknowledgment, FlightRoomArchivedEvent.class, event -> {
+            log.info("Processing room-archive event for flightId={}", event.getId());
+            eventWorkFlowProcessor.process(event);
+        });
     }
 
 }

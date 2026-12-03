@@ -43,7 +43,6 @@ public final class AssignmentCacheService implements CacheClient<RoomActivationC
         }
         validateKeys();
         Set<String> desks = validIds(assignment.getAssignedDeskIds(), false);
-        Set<String> addedDesks = validIds(diff.getAddedDeskIds(), false);
         Set<String> removedDesks = validIds(diff.getRemovedDeskIds(), false);
         Set<String> users = assignment.getAssignedUserIds() == null
                 ? null : validIds(assignment.getAssignedUserIds(), true);
@@ -51,7 +50,7 @@ public final class AssignmentCacheService implements CacheClient<RoomActivationC
         try {
             writeFlightMapping(properties.getFlightDeskMap(), flightId, desks);
             updateReverseMappings(properties.getDeskFlightMap(), flightId, removedDesks, false);
-            updateReverseMappings(properties.getDeskFlightMap(), flightId, addedDesks, true);
+            updateReverseMappings(properties.getDeskFlightMap(), flightId, desks, true);
             if (users != null) {
                 writeFlightMapping(properties.getFlightUserMap(), flightId, users);
                 updateReverseMappings(properties.getUserFlightMap(), flightId, users, true);
@@ -99,12 +98,10 @@ public final class AssignmentCacheService implements CacheClient<RoomActivationC
                 continue;
             }
             Set<String> flights = readFlightIds(value);
-            if (add) {
-                flights.add(flightId);
-            } else {
-                flights.remove(flightId);
+            boolean changed = add ? flights.add(flightId) : flights.remove(flightId);
+            if (changed) {
+                writeFlightMapping(key, id, flights);
             }
-            writeFlightMapping(key, id, flights);
         }
     }
 

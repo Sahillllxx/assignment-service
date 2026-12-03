@@ -31,13 +31,20 @@ public class EventConsumerHandler {
             acknowledge(acknowledgment);
             return;
         }
-        processor.accept(event);
-        acknowledge(acknowledgment);
+        try {
+            processor.accept(event);
+            acknowledge(acknowledgment);
+        } catch (RuntimeException exception) {
+            log.error("Failed to process {} event", eventType.getSimpleName(), exception);
+            throw exception;
+        }
     }
 
     private void acknowledge(Acknowledgment acknowledgment) {
         if (Objects.nonNull(acknowledgment)) {
             acknowledgment.acknowledge();
+        } else {
+            log.warn("Acknowledgment is null; skipping manual offset commit");
         }
     }
 }

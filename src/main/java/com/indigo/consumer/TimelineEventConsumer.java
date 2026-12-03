@@ -8,11 +8,13 @@ import com.indigo.model.event.TimelineUpdateEvent;
 import com.indigo.util.EventConsumerHandler;
 import com.indigo.workflow.EventWorkFlowProcessor;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class TimelineEventConsumer {
@@ -28,7 +30,16 @@ public class TimelineEventConsumer {
     }
 
     private void processTimeline(EventEnvelope<?> envelope, TimelineEventPayload payload) {
-        String eventType = envelope.getMetadata().getEventType();
-        timelineEventMapper.map(eventType, payload).ifPresent(timelineProcessor::process);
+        String eventType = envelope.getMetadata() != null ? envelope.getMetadata().getEventType() : null;
+        if (eventType == null) {
+            log.warn("Skipping timeline event for flightId={} due to missing eventType", payload.getId());
+            return;
+        }
+        timelineEventMapper.map(eventType, payload).ifPresentOrElse(
+                event -> {
+                    log.info("Processing timeline event for flightId={}, reason={}", event.getFlightId(), event.getUpdateReason());
+                    timelineProcessor.process(event);
+                },
+                () -> log.debug("Ignoring timeline event for flightId={}, eventType={}", payload.getId(), eventType));
     }
 }
