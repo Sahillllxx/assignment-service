@@ -28,48 +28,39 @@ import java.util.List;
 import java.util.Optional;
 
 @Configuration(proxyBeanMethods = false)
-class RoomActivationChainProvider {
+public class RoomActivationChainProvider {
 
     @Bean
-    ResponsibilityChain<RoomActivationContext> roomActivatedChain(RoomActivationValidator validator,
-                                                                  SearchClient<FlightRoomDetails, List<String>> searchClient,
-                                                                  DeskAssignmentMapper deskAssignmentMapper,
-                                                                  FlightAssignmentRepository assignmentRepository,
-                                                                  ReactivationProcessor reactivationProcessor,
-                                                                  ReactivationCommand reactivationCommand,
-                                                                  DeskAssignmentDiffService deskAssignmentDiffService,
-                                                                  AssignmentCacheService assignmentCacheService,
-                                                                  AssignmentEventMapper assignmentEventMapper,
-                                                                  FlightAssignmentPublisher assignmentPublisher) {
+    ResponsibilityChain<RoomActivationContext> roomActivatedChain(RoomActivationDeps deps) {
         return new ResponsibilityChain<>(List.of(
-                handleValidation(validator),
-                handleQuery(assignmentRepository),
-                handleReactivationProcessing(reactivationProcessor),
-                handleReactivationPersistence(reactivationCommand),
-                handleSearch(searchClient, deskAssignmentMapper),
-                handleDiffProcessing(deskAssignmentDiffService),
-                handleSave(assignmentRepository),
-                handleCache(assignmentCacheService),
-                handlePublish(assignmentPublisher, assignmentEventMapper)
+                validation(deps.validator()),
+                query(deps.assignmentRepository()),
+                reactivationProcessing(deps.reactivationProcessor()),
+                reactivationPersistence(deps.reactivationCommand()),
+                search(deps.searchClient(), deps.deskAssignmentMapper()),
+                diffProcessing(deps.deskAssignmentDiffService()),
+                save(deps.assignmentRepository()),
+                cache(deps.assignmentCacheService()),
+                publish(deps.assignmentPublisher(), deps.assignmentEventMapper())
         ));
     }
 
-    private Responsibility<RoomActivationContext> handleValidation(RoomActivationValidator validator) {
+    public Responsibility<RoomActivationContext> validation(RoomActivationValidator validator) {
         return new ValidatorResponsibility<>(validator);
     }
 
-    private Responsibility<RoomActivationContext> handleQuery(FlightAssignmentRepository repository) {
+    private Responsibility<RoomActivationContext> query(FlightAssignmentRepository repository) {
         return new PersistenceQueryResponsibility<>(
                 repository::findByFlightId,
                 RoomActivationContext::requireFlightId,
                 (context, assignment) -> context.setExistingAssignment(assignment.orElse(null)));
     }
 
-    private Responsibility<RoomActivationContext> handleReactivationProcessing(ReactivationProcessor processor) {
+    private Responsibility<RoomActivationContext> reactivationProcessing(ReactivationProcessor processor) {
         return new ProcessingResponsibility<>(processor::process);
     }
 
-    private Responsibility<RoomActivationContext> handleReactivationPersistence(ReactivationCommand command) {
+    private Responsibility<RoomActivationContext> reactivationPersistence(ReactivationCommand command) {
         return new PersistenceResponsibility<>(
                 command,
                 context -> Optional.ofNullable(context.getReactivationAssignmentId()),
@@ -80,24 +71,24 @@ class RoomActivationChainProvider {
                 });
     }
 
-    private Responsibility<RoomActivationContext> handleSearch(
+    private Responsibility<RoomActivationContext> search(
             SearchClient<FlightRoomDetails, List<String>> searchClient, DeskAssignmentMapper mapper) {
         return new SearchEngineResponsibility<>(
                 searchClient, RoomActivationContext::getRoomDetail, mapper::appendDeskAssignments);
     }
 
-    private Responsibility<RoomActivationContext> handleDiffProcessing(DeskAssignmentDiffService service) {
+    private Responsibility<RoomActivationContext> diffProcessing(DeskAssignmentDiffService service) {
         return new ProcessingResponsibility<>(service::process);
     }
 
-    private Responsibility<RoomActivationContext> handleSave(FlightAssignmentRepository repository) {
+    private Responsibility<RoomActivationContext> save(FlightAssignmentRepository repository) {
         return new PersistenceResponsibility<>(
                 repository::save,
                 context -> Optional.of(context.getDeskAssignmentDiff().getAssignment()),
                 RoomActivationContext::setSavedAssignment);
     }
 
-    private Responsibility<RoomActivationContext> handleCache(AssignmentCacheService service) {
+    private Responsibility<RoomActivationContext> cache(AssignmentCacheService service) {
         return new CacheResponsibility<>(
                 service,
                 context -> context.getSavedAssignment().getFlightId(),
@@ -105,7 +96,7 @@ class RoomActivationChainProvider {
                 RoomActivationContext::setCacheSynced);
     }
 
-    private Responsibility<RoomActivationContext> handlePublish(
+    private Responsibility<RoomActivationContext> publish(
             FlightAssignmentPublisher publisher, AssignmentEventMapper mapper) {
         return new EventProducerResponsibility<>(
                 publisher, mapper::map, RoomActivationContext::setEventPublishSubmitted);

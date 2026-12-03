@@ -16,7 +16,7 @@ public final class TimelineEventMapper {
 
     public Optional<TimelineUpdateEvent> map(String eventType, TimelineEventPayload payload) {
         if (eventType.contains(EQUIPMENT_EVENT)) {
-            return Optional.of(buildEvent(payload, AssignmentUpdateReason.TAIL_SWAP, aircraftType(payload)));
+            return Optional.of(buildEvent(payload, AssignmentUpdateReason.REGISTRATION_CHANGE, aircraftType(payload)));
         }
         if (eventType.contains(TERMINAL_EVENT)) {
             return Optional.of(buildEvent(payload, AssignmentUpdateReason.TERMINAL_CHANGE, null));

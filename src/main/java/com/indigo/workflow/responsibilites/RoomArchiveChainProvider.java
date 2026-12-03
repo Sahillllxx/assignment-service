@@ -22,22 +22,17 @@ import java.util.List;
 import java.util.Optional;
 
 @Configuration(proxyBeanMethods = false)
-class RoomArchiveChainProvider {
+public class RoomArchiveChainProvider {
 
     @Bean
-    ResponsibilityChain<RoomArchiveContext> roomArchivedChain(RoomArchiveValidator validator,
-                                                              FlightAssignmentRepository assignmentRepository,
-                                                              ArchiveProcessor archiveProcessor,
-                                                              ArchiveAssignmentCacheClient archiveCacheClient,
-                                                              ArchiveEventMapper eventMapper,
-                                                              FlightAssignmentPublisher publisher) {
+    ResponsibilityChain<RoomArchiveContext> roomArchivedChain(RoomArchiveDeps deps) {
         return new ResponsibilityChain<>(List.of(
-                handleValidation(validator),
-                handleQuery(assignmentRepository),
-                handleArchiveProcessing(archiveProcessor),
-                handlePersistence(assignmentRepository),
-                handleCaching(archiveCacheClient),
-                handlePublishing(publisher, eventMapper)
+                handleValidation(deps.validator()),
+                handleQuery(deps.assignmentRepository()),
+                handleArchiveProcessing(deps.archiveProcessor()),
+                handlePersistence(deps.assignmentRepository()),
+                handleCaching(deps.archiveCacheClient()),
+                handlePublishing(deps.publisher(), deps.eventMapper())
         ));
     }
 

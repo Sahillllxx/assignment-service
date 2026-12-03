@@ -30,31 +30,21 @@ import java.util.List;
 import java.util.Optional;
 
 @Configuration(proxyBeanMethods = false)
-class TimelineChainProvider {
+public class TimelineChainProvider {
 
     @Bean
-    ResponsibilityChain<TimelineContext> timelineChain(TimelineValidator validator,
-                                                        FlightRoomLookupService lookupService,
-                                                        TimelineRoomProcessor roomProcessor,
-                                                        FlightAssignmentRepository assignmentRepository,
-                                                        TimelineAssignmentProcessor assignmentProcessor,
-                                                        SearchClient<FlightRoomDetails, List<String>> searchClient,
-                                                        DeskAssignmentMapper deskAssignmentMapper,
-                                                        DeskAssignmentDiffService deskAssignmentDiffService,
-                                                        TimelineAssignmentCacheClient cacheClient,
-                                                        AssignmentEventMapper eventMapper,
-                                                        FlightAssignmentPublisher publisher) {
+    ResponsibilityChain<TimelineContext> timelineChain(TimelineDeps deps) {
         return new ResponsibilityChain<>(List.of(
-                handleValidation(validator),
-                handleRoomQuery(lookupService),
-                handleRoomProcessing(roomProcessor),
-                handleAssignmentQuery(assignmentRepository),
-                handleAssignmentProcessing(assignmentProcessor),
-                handleSearch(searchClient, deskAssignmentMapper),
-                handleDiffProcessing(deskAssignmentDiffService),
-                handlePersistence(assignmentRepository),
-                handleCache(cacheClient),
-                handlePublish(publisher, eventMapper)
+                handleValidation(deps.validator()),
+                handleRoomQuery(deps.lookupService()),
+                handleRoomProcessing(deps.roomProcessor()),
+                handleAssignmentQuery(deps.assignmentRepository()),
+                handleAssignmentProcessing(deps.assignmentProcessor()),
+                handleSearch(deps.searchClient(), deps.deskAssignmentMapper()),
+                handleDiffProcessing(deps.deskAssignmentDiffService()),
+                handlePersistence(deps.assignmentRepository()),
+                handleCache(deps.cacheClient()),
+                handlePublish(deps.publisher(), deps.eventMapper())
         ));
     }
 
