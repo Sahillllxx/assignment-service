@@ -38,7 +38,7 @@ public final class AssignmentEventMapper {
         FlightAssignment assignment = Objects.requireNonNull(context.getSavedAssignment(), "Saved assignment is required");
         DeskAssignmentDiff diff = Objects.requireNonNull(context.getDeskAssignmentDiff(), "Desk assignment diff is required");
         AssignmentUpdateReason reason = Objects.requireNonNull(context.getUpdateReason(), "Timeline update reason is required");
-        if (reason != AssignmentUpdateReason.TAIL_SWAP && reason != AssignmentUpdateReason.TERMINAL_CHANGE) {
+        if (reason != AssignmentUpdateReason.REGISTRATION_CHANGE && reason != AssignmentUpdateReason.TERMINAL_CHANGE) {
             throw new IllegalArgumentException("Invalid timeline update reason: " + reason);
         }
         return FlightRoomAssignedEvent.builder()
