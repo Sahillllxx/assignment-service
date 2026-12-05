@@ -1,0 +1,64 @@
+package com.indigo.service;
+
+import com.indigo.design.cor.ChainDecision;
+import com.indigo.model.FlightRoomDocument;
+import com.indigo.model.context.CrewAssignmentContext;
+import com.indigo.model.crew.CrewLookupCriteria;
+import com.indigo.model.event.FlightRoomDetails;
+import com.indigo.util.FlightDateParser;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDate;
+import java.util.Objects;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public final class CrewLookupCriteriaProcessor {
+
+    private final FlightRoomLookupService flightRoomLookupService;
+
+    public ChainDecision process(CrewAssignmentContext context) {
+        FlightRoomDetails details = context.getRoomDetail();
+        if (Objects.nonNull(details)) {
+            LocalDate date = FlightDateParser.parseDateOfOrigin(details.getDateOfOrigin());
+            if (isComplete(details.getFlightNumber(), details.getStartStation(), details.getEndStation(), date)) {
+                context.setLookupCriteria(new CrewLookupCriteria(context.getId(),
+                        details.getFlightNumber(),
+                        details.getStartStation(),
+                        details.getEndStation(), date));
+                return ChainDecision.CONTINUE;
+            }
+        }
+
+        FlightRoomDocument room = flightRoomLookupService.findByFlightId(context.getId()).orElse(null);
+        if (Objects.isNull(room)) {
+            log.warn("Cannot assign crew because no flight room was found for flightId={}", context.getId());
+            return ChainDecision.STOP;
+        }
+
+        LocalDate date = FlightDateParser.parseDateOfOrigin(room.getDateOfOrigin());
+        if (Objects.isNull(date)) {
+            date = FlightDateParser.parseDateOfOrigin(room.getScheduledStartTime());
+        }
+        if (!isComplete(room.getFlightNumber(), room.getStartStation(), room.getEndStation(), date)) {
+            log.warn("Cannot assign crew because flight room lookup data is incomplete for flightId={}", context.getId());
+            return ChainDecision.STOP;
+        }
+
+        String flightId = StringUtils.hasText(room.getId()) ? room.getId() : context.getId();
+        context.setLookupCriteria(new CrewLookupCriteria(flightId,
+                room.getFlightNumber(),
+                room.getStartStation(),
+                room.getEndStation(), date));
+        return ChainDecision.CONTINUE;
+    }
+
+    private boolean isComplete(Integer flightNumber, String startStation, String endStation, LocalDate date) {
+        return Objects.nonNull(flightNumber) && StringUtils.hasText(startStation)
+                && StringUtils.hasText(endStation) && Objects.nonNull(date);
+    }
+}

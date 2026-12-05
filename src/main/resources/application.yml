@@ -34,6 +34,10 @@ spring:
     type: none
 
 converse:
+  # Crew API uses converse.crew.{enabled,token-url,client-id,client-secret,scope,
+  # crew-on-flight-url,crew-data-by-crew-id-url,user-key,email-encryption-key}.
+  # Feign clients use connect-timeout-millis and read-timeout-millis for both APIs.
+  # Supply credentials through environment variables or an external secret store.
   kafka:
     topics:
       room-active: ${ROOM_ACTIVE_TOPIC:converse.${ENV:test}.flight.room.active.v1.json}
