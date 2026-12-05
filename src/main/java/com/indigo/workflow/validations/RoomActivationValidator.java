@@ -3,7 +3,7 @@ package com.indigo.workflow.validations;
 import com.indigo.design.cor.responsibilities.validation.ValidationResult;
 import com.indigo.design.validation.ValidationRule;
 import com.indigo.design.validation.Validator;
-import com.indigo.model.context.RoomActivationContext;
+import com.indigo.adapters.context.RoomActivationContext;
 import org.springframework.stereotype.Component;
 
 @Component

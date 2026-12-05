@@ -2,7 +2,7 @@ package com.indigo.workflow.validations;
 
 import com.indigo.design.cor.responsibilities.validation.ValidationResult;
 import com.indigo.design.validation.ValidationRule;
-import com.indigo.model.context.RoomArchiveContext;
+import com.indigo.adapters.context.RoomArchiveContext;
 import org.springframework.util.StringUtils;
 
 import java.util.List;

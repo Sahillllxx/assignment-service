@@ -1,6 +1,6 @@
 package com.indigo.design.template;
 
-import com.indigo.contexts.Context;
+import com.indigo.design.context.Context;
 import com.indigo.design.ProcessingResult;
 import com.indigo.design.adapter.Adapter;
 import com.indigo.design.cor.ResponsibilityChain;

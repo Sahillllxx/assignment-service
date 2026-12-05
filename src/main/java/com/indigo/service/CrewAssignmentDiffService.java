@@ -2,8 +2,8 @@ package com.indigo.service;
 
 import com.indigo.design.cor.ChainDecision;
 import com.indigo.model.FlightAssignment;
-import com.indigo.model.context.CrewAssignmentContext;
-import com.indigo.model.context.CrewAssignmentDiff;
+import com.indigo.adapters.context.CrewAssignmentContext;
+import com.indigo.adapters.context.CrewAssignmentDiff;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

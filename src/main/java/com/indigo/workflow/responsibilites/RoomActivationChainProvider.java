@@ -12,15 +12,16 @@ import com.indigo.design.cor.responsibilities.search.SearchEngineResponsibility;
 import com.indigo.design.cor.responsibilities.validation.ValidatorResponsibility;
 import com.indigo.mapper.AssignmentEventMapper;
 import com.indigo.mapper.DeskAssignmentMapper;
-import com.indigo.model.context.RoomActivationContext;
+import com.indigo.adapters.context.RoomActivationContext;
 import com.indigo.model.event.FlightRoomDetails;
 import com.indigo.repository.FlightAssignmentRepository;
 import com.indigo.repository.ReactivationCommand;
-import com.indigo.service.AssignmentCacheService;
-import com.indigo.service.AssignmentPersistenceProcessor;
+import com.indigo.service.cache.AssignmentCacheService;
+import com.indigo.service.persistence.AssignmentPersistenceProcessor;
 import com.indigo.service.DeskAssignmentDiffService;
-import com.indigo.service.FlightAssignmentPublisher;
-import com.indigo.service.ReactivationProcessor;
+import com.indigo.event.publisher.FlightAssignmentPublisher;
+import com.indigo.processor.ReactivationProcessor;
+import com.indigo.workflow.responsibilites.components.RoomActivationChainComponents;
 import com.indigo.workflow.validations.RoomActivationValidator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,17 +33,17 @@ import java.util.Optional;
 public class RoomActivationChainProvider {
 
     @Bean
-    ResponsibilityChain<RoomActivationContext> roomActivatedChain(RoomActivationDeps deps) {
+    ResponsibilityChain<RoomActivationContext> roomActivatedChain(RoomActivationChainComponents components) {
         return new ResponsibilityChain<>(List.of(
-                validation(deps.validator()),
-                query(deps.assignmentRepository()),
-                reactivationProcessing(deps.reactivationProcessor()),
-                reactivationPersistence(deps.reactivationCommand()),
-                search(deps.searchClient(), deps.deskAssignmentMapper()),
-                diffProcessing(deps.deskAssignmentDiffService()),
-                save(deps.assignmentPersistenceProcessor()),
-                cache(deps.assignmentCacheService()),
-                publish(deps.assignmentPublisher(), deps.assignmentEventMapper())
+                validation(components.validator()),
+                query(components.assignmentRepository()),
+                reactivationProcessing(components.reactivationProcessor()),
+                reactivationPersistence(components.reactivationCommand()),
+                search(components.searchClient(), components.deskAssignmentMapper()),
+                diffProcessing(components.deskAssignmentDiffService()),
+                save(components.assignmentPersistenceProcessor()),
+                cache(components.assignmentCacheService()),
+                publish(components.assignmentPublisher(), components.assignmentEventMapper())
         ));
     }
 

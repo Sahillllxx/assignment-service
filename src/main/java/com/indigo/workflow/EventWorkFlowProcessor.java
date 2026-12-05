@@ -1,6 +1,6 @@
 package com.indigo.workflow;
 
-import com.indigo.contexts.Context;
+import com.indigo.design.context.Context;
 import com.indigo.design.adapter.Adapter;
 import com.indigo.design.cor.ResponsibilityChain;
 import com.indigo.design.template.ProcessorTemplate;

@@ -1,7 +1,7 @@
 package com.indigo.mapper;
 
 import com.indigo.model.FlightAssignment;
-import com.indigo.model.context.RoomArchiveContext;
+import com.indigo.adapters.context.RoomArchiveContext;
 import com.indigo.model.event.AssignmentEventType;
 import com.indigo.model.event.AssignmentUpdateReason;
 import com.indigo.model.event.FlightRoomAssignedEvent;

@@ -1,6 +1,6 @@
 package com.indigo.design.cor;
 
-import com.indigo.contexts.Context;
+import com.indigo.design.context.Context;
 import com.indigo.design.ProcessingResult;
 
 import java.util.List;

@@ -2,9 +2,9 @@ package com.indigo.service;
 
 import com.indigo.design.cor.ChainDecision;
 import com.indigo.model.FlightAssignment;
-import com.indigo.model.context.DeskAssignmentDiff;
-import com.indigo.model.context.RoomActivationContext;
-import com.indigo.model.context.TimelineContext;
+import com.indigo.adapters.context.DeskAssignmentDiff;
+import com.indigo.adapters.context.RoomActivationContext;
+import com.indigo.adapters.context.TimelineContext;
 import com.indigo.model.event.AssignmentEntry;
 import org.springframework.stereotype.Service;
 

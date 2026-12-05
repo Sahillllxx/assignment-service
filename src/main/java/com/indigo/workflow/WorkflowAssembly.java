@@ -1,14 +1,14 @@
 package com.indigo.workflow;
 
-import com.indigo.design.adapter.CrewAssignmentAdapter;
-import com.indigo.design.adapter.RoomActivationAdapter;
-import com.indigo.design.adapter.RoomArchiveAdapter;
-import com.indigo.design.adapter.TimelineAdapter;
+import com.indigo.adapters.CrewAssignmentAdapter;
+import com.indigo.adapters.RoomActivationAdapter;
+import com.indigo.adapters.RoomArchiveAdapter;
+import com.indigo.adapters.TimelineAdapter;
 import com.indigo.design.cor.ResponsibilityChain;
-import com.indigo.model.context.CrewAssignmentContext;
-import com.indigo.model.context.RoomActivationContext;
-import com.indigo.model.context.RoomArchiveContext;
-import com.indigo.model.context.TimelineContext;
+import com.indigo.adapters.context.CrewAssignmentContext;
+import com.indigo.adapters.context.RoomActivationContext;
+import com.indigo.adapters.context.RoomArchiveContext;
+import com.indigo.adapters.context.TimelineContext;
 import com.indigo.model.event.FlightRoomActivatedEvent;
 import com.indigo.model.event.FlightRoomArchivedEvent;
 import com.indigo.model.event.TimelineUpdateEvent;

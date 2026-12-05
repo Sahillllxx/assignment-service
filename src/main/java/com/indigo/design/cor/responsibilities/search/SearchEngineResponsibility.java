@@ -1,7 +1,7 @@
 package com.indigo.design.cor.responsibilities.search;
 
 
-import com.indigo.contexts.Context;
+import com.indigo.design.context.Context;
 import com.indigo.design.cor.ChainDecision;
 import com.indigo.design.cor.Responsibility;
 

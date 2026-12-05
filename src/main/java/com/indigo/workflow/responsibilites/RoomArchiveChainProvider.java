@@ -8,12 +8,13 @@ import com.indigo.design.cor.responsibilities.persistence.query.PersistenceQuery
 import com.indigo.design.cor.responsibilities.processing.ProcessingResponsibility;
 import com.indigo.design.cor.responsibilities.validation.ValidatorResponsibility;
 import com.indigo.mapper.ArchiveEventMapper;
-import com.indigo.model.context.RoomArchiveContext;
+import com.indigo.adapters.context.RoomArchiveContext;
 import com.indigo.repository.FlightAssignmentRepository;
-import com.indigo.service.ArchiveAssignmentCacheClient;
-import com.indigo.service.ArchiveProcessor;
-import com.indigo.service.ArchivePersistenceProcessor;
-import com.indigo.service.FlightAssignmentPublisher;
+import com.indigo.service.cache.ArchiveAssignmentCacheClient;
+import com.indigo.processor.ArchiveProcessor;
+import com.indigo.service.persistence.ArchivePersistenceService;
+import com.indigo.event.publisher.FlightAssignmentPublisher;
+import com.indigo.workflow.responsibilites.components.RoomArchiveChainComponents;
 import com.indigo.workflow.validations.RoomArchiveValidator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,14 +25,14 @@ import java.util.List;
 public class RoomArchiveChainProvider {
 
     @Bean
-    ResponsibilityChain<RoomArchiveContext> roomArchivedChain(RoomArchiveDeps deps) {
+    ResponsibilityChain<RoomArchiveContext> roomArchivedChain(RoomArchiveChainComponents components) {
         return new ResponsibilityChain<>(List.of(
-                validation(deps.validator()),
-                query(deps.assignmentRepository()),
-                archiveProcessing(deps.archiveProcessor()),
-                persistence(deps.archivePersistenceProcessor()),
-                caching(deps.archiveCacheClient()),
-                publishing(deps.publisher(), deps.eventMapper())
+                validation(components.validator()),
+                query(components.assignmentRepository()),
+                archiveProcessing(components.archiveProcessor()),
+                persistence(components.archivePersistenceService()),
+                caching(components.archiveCacheClient()),
+                publishing(components.publisher(), components.eventMapper())
         ));
     }
 
@@ -50,7 +51,7 @@ public class RoomArchiveChainProvider {
         return new ProcessingResponsibility<>(archiveProcessor::process);
     }
 
-    private Responsibility<RoomArchiveContext> persistence(ArchivePersistenceProcessor processor) {
+    private Responsibility<RoomArchiveContext> persistence(ArchivePersistenceService processor) {
         return new ProcessingResponsibility<>(processor::save);
     }
 

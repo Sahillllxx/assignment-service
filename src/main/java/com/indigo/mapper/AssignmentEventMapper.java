@@ -1,10 +1,10 @@
 package com.indigo.mapper;
 
 import com.indigo.model.FlightAssignment;
-import com.indigo.model.context.DeskAssignmentDiff;
-import com.indigo.model.context.CrewAssignmentContext;
-import com.indigo.model.context.RoomActivationContext;
-import com.indigo.model.context.TimelineContext;
+import com.indigo.adapters.context.DeskAssignmentDiff;
+import com.indigo.adapters.context.CrewAssignmentContext;
+import com.indigo.adapters.context.RoomActivationContext;
+import com.indigo.adapters.context.TimelineContext;
 import com.indigo.model.event.AssignmentEventType;
 import com.indigo.model.event.AssignmentUpdateReason;
 import com.indigo.model.event.FlightRoomAssignedEvent;

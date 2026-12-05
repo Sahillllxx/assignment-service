@@ -1,7 +1,7 @@
 package com.indigo.mapper;
 
 import com.indigo.model.FlightRoomDocument;
-import com.indigo.model.context.TimelineContext;
+import com.indigo.adapters.context.TimelineContext;
 import com.indigo.model.event.AssignmentUpdateReason;
 import com.indigo.model.event.FlightRoomDetails;
 import org.springframework.stereotype.Component;

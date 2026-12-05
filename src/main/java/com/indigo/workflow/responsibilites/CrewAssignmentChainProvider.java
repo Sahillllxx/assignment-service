@@ -9,16 +9,17 @@ import com.indigo.design.cor.responsibilities.persistence.query.PersistenceQuery
 import com.indigo.design.cor.responsibilities.processing.ProcessingResponsibility;
 import com.indigo.design.cor.responsibilities.events.producer.EventProducerResponsibility;
 import com.indigo.design.cor.responsibilities.validation.ValidatorResponsibility;
-import com.indigo.model.context.CrewAssignmentContext;
+import com.indigo.adapters.context.CrewAssignmentContext;
 import com.indigo.mapper.AssignmentEventMapper;
 import com.indigo.repository.FlightAssignmentRepository;
-import com.indigo.service.CrewAssignmentProcessor;
-import com.indigo.service.CrewAssignmentCacheClient;
-import com.indigo.service.AssignmentPersistenceProcessor;
+import com.indigo.processor.CrewAssignmentProcessor;
+import com.indigo.service.cache.CrewAssignmentCacheClient;
+import com.indigo.service.persistence.AssignmentPersistenceProcessor;
 import com.indigo.service.CrewAssignmentDiffService;
-import com.indigo.service.CrewLookupCriteriaProcessor;
-import com.indigo.service.CrewLookupProcessor;
-import com.indigo.service.FlightAssignmentPublisher;
+import com.indigo.processor.CrewLookupCriteriaProcessor;
+import com.indigo.service.query.CrewLookupService;
+import com.indigo.event.publisher.FlightAssignmentPublisher;
+import com.indigo.workflow.responsibilites.components.CrewAssignmentChainComponents;
 import com.indigo.workflow.validations.CrewAssignmentValidator;
 import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Bean;
@@ -30,27 +31,18 @@ import java.util.List;
 public class CrewAssignmentChainProvider {
 
     @Bean
-    ResponsibilityChain<CrewAssignmentContext> crewAssignmentChain(CrewAssignmentValidator validator,
-                                                                   FlightAssignmentRepository repository,
-                                                                   CrewAssignmentProcessor assignmentProcessor,
-                                                                   CrewLookupCriteriaProcessor criteriaProcessor,
-                                                                   CrewLookupProcessor lookupProcessor,
-                                                                   CrewAssignmentDiffService crewDiffService,
-                                                                   AssignmentPersistenceProcessor persistenceProcessor,
-                                                                   CrewAssignmentCacheClient cacheClient,
-                                                                   FlightAssignmentPublisher publisher,
-                                                                   AssignmentEventMapper eventMapper) {
+    ResponsibilityChain<CrewAssignmentContext> crewAssignmentChain(CrewAssignmentChainComponents components) {
         return new ResponsibilityChain<>(List.of(
-                validation(validator),
-                assignmentQuery(repository),
-                assignmentProcess(assignmentProcessor),
-                criteriaProcess(criteriaProcessor),
-                crewLookUpProcessor(lookupProcessor),
-                resolvedAssignmentQuery(repository),
-                crewDiffService(crewDiffService),
-                crewPersistence(persistenceProcessor),
-                cacheUpdate(cacheClient),
-                publishEvent(publisher, eventMapper)
+                validation(components.validator()),
+                assignmentQuery(components.assignmentRepository()),
+                assignmentProcess(components.assignmentProcessor()),
+                criteriaProcess(components.criteriaProcessor()),
+                crewLookUpProcessor(components.lookupProcessor()),
+                resolvedAssignmentQuery(components.assignmentRepository()),
+                crewDiffService(components.crewDiffService()),
+                crewPersistence(components.persistenceProcessor()),
+                cacheUpdate(components.cacheClient()),
+                publishEvent(components.publisher(), components.eventMapper())
         ));
     }
 
@@ -92,7 +84,7 @@ public class CrewAssignmentChainProvider {
         return new ProcessingResponsibility<>(crewDiffService::process);
     }
 
-    private ProcessingResponsibility<CrewAssignmentContext> crewLookUpProcessor(CrewLookupProcessor lookupProcessor) {
+    private ProcessingResponsibility<CrewAssignmentContext> crewLookUpProcessor(CrewLookupService lookupProcessor) {
         return new ProcessingResponsibility<>(lookupProcessor::process);
     }
 

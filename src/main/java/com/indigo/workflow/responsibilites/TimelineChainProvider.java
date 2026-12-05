@@ -12,16 +12,17 @@ import com.indigo.design.cor.responsibilities.search.SearchEngineResponsibility;
 import com.indigo.design.cor.responsibilities.validation.ValidatorResponsibility;
 import com.indigo.mapper.AssignmentEventMapper;
 import com.indigo.mapper.DeskAssignmentMapper;
-import com.indigo.model.context.TimelineContext;
+import com.indigo.adapters.context.TimelineContext;
 import com.indigo.model.event.FlightRoomDetails;
 import com.indigo.repository.FlightAssignmentRepository;
 import com.indigo.service.DeskAssignmentDiffService;
-import com.indigo.service.AssignmentPersistenceProcessor;
-import com.indigo.service.FlightAssignmentPublisher;
-import com.indigo.service.FlightRoomLookupService;
-import com.indigo.service.TimelineAssignmentCacheClient;
-import com.indigo.service.TimelineAssignmentProcessor;
-import com.indigo.service.TimelineRoomProcessor;
+import com.indigo.service.persistence.AssignmentPersistenceProcessor;
+import com.indigo.event.publisher.FlightAssignmentPublisher;
+import com.indigo.service.query.FlightRoomLookupService;
+import com.indigo.service.cache.TimelineAssignmentCacheClient;
+import com.indigo.processor.TimelineAssignmentProcessor;
+import com.indigo.processor.TimelineRoomProcessor;
+import com.indigo.workflow.responsibilites.components.TimelineChainComponents;
 import com.indigo.workflow.validations.TimelineValidator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,18 +33,18 @@ import java.util.List;
 public class TimelineChainProvider {
 
     @Bean
-    ResponsibilityChain<TimelineContext> timelineChain(TimelineDeps deps) {
+    ResponsibilityChain<TimelineContext> timelineChain(TimelineChainComponents components) {
         return new ResponsibilityChain<>(List.of(
-                validation(deps.validator()),
-                query(deps.lookupService()),
-                roomProcessing(deps.roomProcessor()),
-                assignmentQuery(deps.assignmentRepository()),
-                assignmentProcessing(deps.assignmentProcessor()),
-                search(deps.searchClient(), deps.deskAssignmentMapper()),
-                diffProcessing(deps.deskAssignmentDiffService()),
-                persistence(deps.assignmentPersistenceProcessor()),
-                cache(deps.cacheClient()),
-                publish(deps.publisher(), deps.eventMapper())
+                validation(components.validator()),
+                query(components.lookupService()),
+                roomProcessing(components.roomProcessor()),
+                assignmentQuery(components.assignmentRepository()),
+                assignmentProcessing(components.assignmentProcessor()),
+                search(components.searchClient(), components.deskAssignmentMapper()),
+                diffProcessing(components.deskAssignmentDiffService()),
+                persistence(components.assignmentPersistenceProcessor()),
+                cache(components.cacheClient()),
+                publish(components.publisher(), components.eventMapper())
         ));
     }
 

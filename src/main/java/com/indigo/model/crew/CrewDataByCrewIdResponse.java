@@ -8,10 +8,6 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-/**
- * Response of the AIMS allCrewDataByCrewId API. Only the contact block is
- * mapped; every other field the API returns is ignored.
- */
 @Data
 @Builder
 @NoArgsConstructor
