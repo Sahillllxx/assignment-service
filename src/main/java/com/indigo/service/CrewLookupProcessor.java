@@ -1,7 +1,8 @@
 package com.indigo.service;
 
-import com.indigo.config.CrewApiProperties;
+import com.indigo.client.CrewRosterClient;
 import com.indigo.design.cor.ChainDecision;
+import com.indigo.exception.CrewApiException;
 import com.indigo.model.context.CrewAssignmentContext;
 import com.indigo.model.crew.CrewDataByCrewIdRequest;
 import com.indigo.model.crew.CrewDataByCrewIdResponse;
@@ -23,40 +24,30 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 public final class CrewLookupProcessor {
-    private final CrewApiProperties properties;
+    public static final String T_00_00_00_Z = "T00:00:00Z";
+    public static final String T_23_59_59_Z = "T23:59:59Z";
     private final CrewRosterClient rosterClient;
     private final CrewEmailDecryptor decryptor;
 
-    public ChainDecision checkAvailability(CrewAssignmentContext context) {
-        Objects.requireNonNull(context, "Crew assignment context is required");
-        if (!properties.isEnabled()) {
-            log.info("Crew assignment is disabled for flightId={}", context.getId());
-            return ChainDecision.STOP;
-        }
-        if (!decryptor.isAvailable()) {
-            log.warn("Crew email decryptor is unavailable for flightId={}", context.getId());
-            return ChainDecision.STOP;
-        }
-        return ChainDecision.CONTINUE;
-    }
-
     public ChainDecision process(CrewAssignmentContext context) {
-        Objects.requireNonNull(context, "Crew assignment context is required");
-        CrewLookupCriteria criteria = Objects.requireNonNull(context.getLookupCriteria(), "Crew lookup criteria is required");
-        String start = criteria.getDateOfOrigin() + "T00:00:00Z";
-        String end = criteria.getDateOfOrigin() + "T23:59:59Z";
+        CrewLookupCriteria criteria = context.getLookupCriteria();
+        String start = criteria.getDateOfOrigin() + T_00_00_00_Z;
+        String end = criteria.getDateOfOrigin() + T_23_59_59_Z;
+
         CrewOnFlightResponse response = rosterClient.fetchCrewOnFlight(CrewOnFlightRequest.builder()
-                .startDateTime(start).endDateTime(end).flightNumber(criteria.getFlightNumber())
-                .departureStation(criteria.getStartStation()).arrivalStation(criteria.getEndStation()).build());
+                .startDateTime(start).endDateTime(end)
+                .flightNumber(criteria.getFlightNumber())
+                .departureStation(criteria.getStartStation())
+                .arrivalStation(criteria.getEndStation())
+                .build());
+
         Set<String> crewIds = extractCrewIds(response, criteria.getFlightId());
-        List<String> emails = new ArrayList<>();
-        for (String crewId : crewIds) {
-            String email = fetchEmail(crewId, start, end);
-            if (email != null) {
-                emails.add(email);
-            }
-        }
+        List<String> emails = crewIds.stream()
+                .map(crewId -> fetchEmail(crewId, start, end))
+                .toList();
+
         context.setCrewEmails(emails);
+
         if (emails.isEmpty()) {
             log.info("No crew emails resolved for flightId={}", criteria.getFlightId());
             return ChainDecision.STOP;
@@ -66,10 +57,10 @@ public final class CrewLookupProcessor {
 
     private Set<String> extractCrewIds(CrewOnFlightResponse response, String flightId) {
         Objects.requireNonNull(response, "Crew roster response is required");
-        Set<String> ids = new LinkedHashSet<>();
+        Set<String> crewIds = new LinkedHashSet<>();
         if (response.getFlight() == null || response.getFlight().isEmpty()) {
             log.warn("Crew roster returned no flights for flightId={}", flightId);
-            return ids;
+            return crewIds;
         }
         for (CrewOnFlightResponse.Flight flight : response.getFlight()) {
             if (flight == null || flight.getAssignedCrew() == null || flight.getAssignedCrew().getCrew() == null) {
@@ -80,42 +71,54 @@ public final class CrewLookupProcessor {
                     log.warn("Skipping crew entry without an ID for flightId={}", flightId);
                     continue;
                 }
-                ids.add(crew.getCrewId().trim());
+                crewIds.add(crew.getCrewId().trim());
             }
         }
-        return ids;
+        return crewIds;
     }
 
     private String fetchEmail(String crewId, String start, String end) {
         CrewDataByCrewIdResponse response;
         try {
             response = rosterClient.fetchCrewDataByCrewId(CrewDataByCrewIdRequest.builder()
-                    .periodStart(start).periodEnd(end).iga(crewId).build());
+                    .periodStart(start)
+                    .periodEnd(end)
+                    .iga(crewId)
+                    .build());
+
         } catch (CrewApiException exception) {
             log.warn("Failed to fetch crew contact for crewId={}: {}", crewId, exception.getMessage());
             return null;
         }
-        if (response == null || response.getCrew() == null) {
+        if (Objects.isNull(response) || Objects.isNull(response.getCrew())) {
             log.warn("No crew contact data returned for crewId={}", crewId);
             return null;
         }
-        for (CrewDataByCrewIdResponse.Crew crew : response.getCrew()) {
-            if (crew == null || crew.getContacts() == null || crew.getContacts().getContact() == null) {
-                continue;
-            }
-            for (CrewDataByCrewIdResponse.Contact contact : crew.getContacts().getContact()) {
-                if (contact != null && "email".equalsIgnoreCase(contact.getType())
-                        && Integer.valueOf(1).equals(contact.getPriority())) {
-                    String email = decryptor.decrypt(contact.getContact(), crewId);
-                    if (email == null || email.isBlank()) {
-                        log.warn("No usable decrypted email for crewId={}", crewId);
-                        return null;
-                    }
-                    return email.trim();
-                }
-            }
+
+        CrewDataByCrewIdResponse.Contact crewContact = response.getCrew().stream()
+                .map(CrewDataByCrewIdResponse.Crew::getContacts)
+                .filter(Objects::nonNull)
+                .map(CrewDataByCrewIdResponse.Contacts::getContact)
+                .filter(Objects::nonNull)
+                .flatMap(List::stream)
+                .filter(contact -> "email".equalsIgnoreCase(contact.getType())
+                        && Integer.valueOf(1).equals(contact.getPriority()))
+                .findFirst()
+                .orElse(null);
+
+        if (Objects.isNull(crewContact)) {
+            log.warn("No priority 1 email contact found for crewId={}", crewId);
+            return null;
         }
-        log.warn("No priority 1 email contact found for crewId={}", crewId);
-        return null;
+        return decryptAndValidate(crewContact, crewId);
+    }
+
+    private String decryptAndValidate(CrewDataByCrewIdResponse.Contact contact, String crewId) {
+        String email = decryptor.decrypt(contact.getContact(), crewId);
+        if (email == null || email.isBlank()) {
+            log.warn("No usable decrypted email for crewId={}", crewId);
+            return null;
+        }
+        return email.trim();
     }
 }

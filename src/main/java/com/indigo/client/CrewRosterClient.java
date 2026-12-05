@@ -1,11 +1,12 @@
-package com.indigo.service;
+package com.indigo.client;
 
 import com.indigo.config.CrewApiProperties;
-import com.indigo.client.CrewRosterFeignClient;
+import com.indigo.exception.CrewApiException;
 import com.indigo.model.crew.CrewDataByCrewIdRequest;
 import com.indigo.model.crew.CrewDataByCrewIdResponse;
 import com.indigo.model.crew.CrewOnFlightRequest;
 import com.indigo.model.crew.CrewOnFlightResponse;
+import com.indigo.service.CrewApiTokenProvider;
 import feign.FeignException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -14,6 +15,7 @@ import java.util.function.Function;
 
 @Service
 public class CrewRosterClient {
+    public static final String BEARER = "Bearer ";
     private final CrewApiProperties properties;
     private final CrewApiTokenProvider tokenProvider;
     private final CrewRosterFeignClient client;
@@ -41,7 +43,7 @@ public class CrewRosterClient {
         if (!StringUtils.hasText(url) || !StringUtils.hasText(properties.getUserKey())) {
             throw new CrewApiException("Crew API endpoint or user key is not configured");
         }
-        String token = "Bearer " + tokenProvider.getAccessToken();
+        String token = BEARER + tokenProvider.getAccessToken();
         try {
             T response = call.apply(token);
             if (response == null) {

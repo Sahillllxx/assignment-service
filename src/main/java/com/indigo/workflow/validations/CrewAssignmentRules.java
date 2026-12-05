@@ -7,6 +7,7 @@ import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 @FunctionalInterface
 public interface CrewAssignmentRules extends ValidationRule<CrewAssignmentContext> {
@@ -18,6 +19,14 @@ public interface CrewAssignmentRules extends ValidationRule<CrewAssignmentContex
     static CrewAssignmentRules flightIdRequired() {
         return context -> result(Objects.nonNull(context) && StringUtils.hasText(context.getId()),
                 "Crew assignment flight ID must not be blank");
+    }
+
+    static CrewAssignmentRules featureEnabled(BooleanSupplier enabled) {
+        return context -> result(enabled.getAsBoolean(), "Crew assignment is disabled");
+    }
+
+    static CrewAssignmentRules decryptorAvailable(BooleanSupplier available) {
+        return context -> result(available.getAsBoolean(), "Crew email decryptor is unavailable");
     }
 
     private static ValidationResult result(boolean valid, String message) {

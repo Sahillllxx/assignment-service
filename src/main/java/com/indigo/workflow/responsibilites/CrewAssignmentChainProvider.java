@@ -11,6 +11,7 @@ import com.indigo.service.CrewAssignmentProcessor;
 import com.indigo.service.CrewLookupCriteriaProcessor;
 import com.indigo.service.CrewLookupProcessor;
 import com.indigo.workflow.validations.CrewAssignmentValidator;
+import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -27,12 +28,15 @@ public class CrewAssignmentChainProvider {
                                                                    CrewLookupProcessor lookupProcessor) {
         return new ResponsibilityChain<>(List.of(
                 validation(validator),
-                new ProcessingResponsibility<>(lookupProcessor::checkAvailability),
                 assignmentQuery(repository),
                 assignmentProcess(assignmentProcessor),
                 criteriaProcess(criteriaProcessor),
-                new ProcessingResponsibility<>(lookupProcessor::process)
+                crewLookUpProcessor(lookupProcessor)
         ));
+    }
+
+    private ProcessingResponsibility<CrewAssignmentContext> crewLookUpProcessor(CrewLookupProcessor lookupProcessor) {
+        return new ProcessingResponsibility<>(lookupProcessor::process);
     }
 
     private ProcessingResponsibility<CrewAssignmentContext> criteriaProcess(CrewLookupCriteriaProcessor criteriaProcessor) {

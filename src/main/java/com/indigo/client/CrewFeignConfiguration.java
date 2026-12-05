@@ -1,7 +1,7 @@
 package com.indigo.client;
 
 import com.indigo.config.CrewApiProperties;
-
+import feign.Request;
 import org.springframework.context.annotation.Bean;
 
 import java.util.concurrent.TimeUnit;

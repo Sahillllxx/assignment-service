@@ -1,4 +1,4 @@
-package com.indigo.service;
+package com.indigo.exception;
 
 public class CrewApiException extends RuntimeException {
     public CrewApiException(String message) {

@@ -139,7 +139,7 @@ public final class DeskAssignmentDiffService {
     private FlightAssignment buildAssignment(String flightId, FlightAssignment existing,
                                              Set<String> finalDesks, List<FlightAssignment.AssignmentEntry> entries,
                                              boolean hasChanges, Instant now) {
-        if (existing == null) {
+        if (Objects.isNull(existing)) {
             return FlightAssignment.builder()
                     .flightId(Objects.requireNonNull(flightId, "Flight ID is required"))
                     .assignedDeskIds(new ArrayList<>(finalDesks))
