@@ -44,6 +44,7 @@ public final class CrewLookupProcessor {
         Set<String> crewIds = extractCrewIds(response, criteria.getFlightId());
         List<String> emails = crewIds.stream()
                 .map(crewId -> fetchEmail(crewId, start, end))
+                .filter(Objects::nonNull)
                 .toList();
 
         context.setCrewEmails(emails);
@@ -99,7 +100,6 @@ public final class CrewLookupProcessor {
                 .map(CrewDataByCrewIdResponse.Crew::getContacts)
                 .filter(Objects::nonNull)
                 .map(CrewDataByCrewIdResponse.Contacts::getContact)
-                .filter(Objects::nonNull)
                 .flatMap(List::stream)
                 .filter(contact -> "email".equalsIgnoreCase(contact.getType())
                         && Integer.valueOf(1).equals(contact.getPriority()))

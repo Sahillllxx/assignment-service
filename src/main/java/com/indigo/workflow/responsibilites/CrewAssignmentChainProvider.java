@@ -8,6 +8,7 @@ import com.indigo.design.cor.responsibilities.validation.ValidatorResponsibility
 import com.indigo.model.context.CrewAssignmentContext;
 import com.indigo.repository.FlightAssignmentRepository;
 import com.indigo.service.CrewAssignmentProcessor;
+import com.indigo.service.CrewAssignmentDiffService;
 import com.indigo.service.CrewLookupCriteriaProcessor;
 import com.indigo.service.CrewLookupProcessor;
 import com.indigo.workflow.validations.CrewAssignmentValidator;
@@ -25,14 +26,21 @@ public class CrewAssignmentChainProvider {
                                                                    FlightAssignmentRepository repository,
                                                                    CrewAssignmentProcessor assignmentProcessor,
                                                                    CrewLookupCriteriaProcessor criteriaProcessor,
-                                                                   CrewLookupProcessor lookupProcessor) {
+                                                                   CrewLookupProcessor lookupProcessor,
+                                                                   CrewAssignmentDiffService crewDiffService) {
         return new ResponsibilityChain<>(List.of(
                 validation(validator),
                 assignmentQuery(repository),
                 assignmentProcess(assignmentProcessor),
                 criteriaProcess(criteriaProcessor),
-                crewLookUpProcessor(lookupProcessor)
+                crewLookUpProcessor(lookupProcessor),
+                resolvedAssignmentQuery(repository),
+                crewDiffService(crewDiffService)
         ));
+    }
+
+    private ProcessingResponsibility<CrewAssignmentContext> crewDiffService(CrewAssignmentDiffService crewDiffService) {
+        return new ProcessingResponsibility<>(crewDiffService::process);
     }
 
     private ProcessingResponsibility<CrewAssignmentContext> crewLookUpProcessor(CrewLookupProcessor lookupProcessor) {
@@ -58,5 +66,10 @@ public class CrewAssignmentChainProvider {
                 (context, assignment) -> context.setExistingAssignment(assignment.orElse(null)));
     }
 
-
+    private Responsibility<CrewAssignmentContext> resolvedAssignmentQuery(FlightAssignmentRepository repository) {
+        return new PersistenceQueryResponsibility<>(
+                repository::findByFlightId,
+                context -> context.getLookupCriteria().getFlightId(),
+                (context, assignment) -> context.setExistingAssignment(assignment.orElse(null)));
+    }
 }

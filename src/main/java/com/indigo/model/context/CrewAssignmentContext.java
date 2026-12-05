@@ -18,4 +18,5 @@ public class CrewAssignmentContext {
     private FlightAssignment existingAssignment;
     private CrewLookupCriteria lookupCriteria;
     private List<String> crewEmails;
+    private CrewAssignmentDiff crewAssignmentDiff;
 }
