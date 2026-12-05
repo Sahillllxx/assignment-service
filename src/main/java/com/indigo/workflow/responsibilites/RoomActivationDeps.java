@@ -7,6 +7,7 @@ import com.indigo.model.event.FlightRoomDetails;
 import com.indigo.repository.FlightAssignmentRepository;
 import com.indigo.repository.ReactivationCommand;
 import com.indigo.service.AssignmentCacheService;
+import com.indigo.service.AssignmentPersistenceProcessor;
 import com.indigo.service.DeskAssignmentDiffService;
 import com.indigo.service.FlightAssignmentPublisher;
 import com.indigo.service.ReactivationProcessor;
@@ -24,6 +25,7 @@ public record RoomActivationDeps(
         ReactivationProcessor reactivationProcessor,
         ReactivationCommand reactivationCommand,
         DeskAssignmentDiffService deskAssignmentDiffService,
+        AssignmentPersistenceProcessor assignmentPersistenceProcessor,
         AssignmentCacheService assignmentCacheService,
         AssignmentEventMapper assignmentEventMapper,
         FlightAssignmentPublisher assignmentPublisher

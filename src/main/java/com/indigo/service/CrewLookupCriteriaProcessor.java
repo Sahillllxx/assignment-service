@@ -23,6 +23,10 @@ public final class CrewLookupCriteriaProcessor {
 
     public ChainDecision process(CrewAssignmentContext context) {
         FlightRoomDetails details = context.getRoomDetail();
+        if (details != null && StringUtils.hasText(details.getId()) && !context.getId().equals(details.getId())) {
+            log.warn("Skipping crew assignment because event and room IDs differ for flightId={}", context.getId());
+            return ChainDecision.STOP;
+        }
         if (Objects.nonNull(details)) {
             LocalDate date = FlightDateParser.parseDateOfOrigin(details.getDateOfOrigin());
             if (isComplete(details.getFlightNumber(), details.getStartStation(), details.getEndStation(), date)) {
@@ -37,6 +41,10 @@ public final class CrewLookupCriteriaProcessor {
         FlightRoomDocument room = flightRoomLookupService.findByFlightId(context.getId()).orElse(null);
         if (Objects.isNull(room)) {
             log.warn("Cannot assign crew because no flight room was found for flightId={}", context.getId());
+            return ChainDecision.STOP;
+        }
+        if (StringUtils.hasText(room.getId()) && !context.getId().equals(room.getId())) {
+            log.warn("Skipping crew assignment because event and room IDs differ for flightId={}", context.getId());
             return ChainDecision.STOP;
         }
 

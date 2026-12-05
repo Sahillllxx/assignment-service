@@ -17,6 +17,7 @@ import com.indigo.model.event.FlightRoomDetails;
 import com.indigo.repository.FlightAssignmentRepository;
 import com.indigo.repository.ReactivationCommand;
 import com.indigo.service.AssignmentCacheService;
+import com.indigo.service.AssignmentPersistenceProcessor;
 import com.indigo.service.DeskAssignmentDiffService;
 import com.indigo.service.FlightAssignmentPublisher;
 import com.indigo.service.ReactivationProcessor;
@@ -39,7 +40,7 @@ public class RoomActivationChainProvider {
                 reactivationPersistence(deps.reactivationCommand()),
                 search(deps.searchClient(), deps.deskAssignmentMapper()),
                 diffProcessing(deps.deskAssignmentDiffService()),
-                save(deps.assignmentRepository()),
+                save(deps.assignmentPersistenceProcessor()),
                 cache(deps.assignmentCacheService()),
                 publish(deps.assignmentPublisher(), deps.assignmentEventMapper())
         ));
@@ -81,11 +82,8 @@ public class RoomActivationChainProvider {
         return new ProcessingResponsibility<>(service::process);
     }
 
-    private Responsibility<RoomActivationContext> save(FlightAssignmentRepository repository) {
-        return new PersistenceResponsibility<>(
-                repository::save,
-                context -> Optional.of(context.getDeskAssignmentDiff().getAssignment()),
-                RoomActivationContext::setSavedAssignment);
+    private Responsibility<RoomActivationContext> save(AssignmentPersistenceProcessor processor) {
+        return new ProcessingResponsibility<>(processor::save);
     }
 
     private Responsibility<RoomActivationContext> cache(AssignmentCacheService service) {

@@ -4,7 +4,6 @@ import com.indigo.design.cor.Responsibility;
 import com.indigo.design.cor.ResponsibilityChain;
 import com.indigo.design.cor.responsibilities.cache.CacheResponsibility;
 import com.indigo.design.cor.responsibilities.events.producer.EventProducerResponsibility;
-import com.indigo.design.cor.responsibilities.persistence.command.PersistenceResponsibility;
 import com.indigo.design.cor.responsibilities.persistence.query.PersistenceQueryResponsibility;
 import com.indigo.design.cor.responsibilities.processing.ProcessingResponsibility;
 import com.indigo.design.cor.responsibilities.validation.ValidatorResponsibility;
@@ -13,13 +12,13 @@ import com.indigo.model.context.RoomArchiveContext;
 import com.indigo.repository.FlightAssignmentRepository;
 import com.indigo.service.ArchiveAssignmentCacheClient;
 import com.indigo.service.ArchiveProcessor;
+import com.indigo.service.ArchivePersistenceProcessor;
 import com.indigo.service.FlightAssignmentPublisher;
 import com.indigo.workflow.validations.RoomArchiveValidator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
-import java.util.Optional;
 
 @Configuration(proxyBeanMethods = false)
 public class RoomArchiveChainProvider {
@@ -27,38 +26,35 @@ public class RoomArchiveChainProvider {
     @Bean
     ResponsibilityChain<RoomArchiveContext> roomArchivedChain(RoomArchiveDeps deps) {
         return new ResponsibilityChain<>(List.of(
-                handleValidation(deps.validator()),
-                handleQuery(deps.assignmentRepository()),
-                handleArchiveProcessing(deps.archiveProcessor()),
-                handlePersistence(deps.assignmentRepository()),
-                handleCaching(deps.archiveCacheClient()),
-                handlePublishing(deps.publisher(), deps.eventMapper())
+                validation(deps.validator()),
+                query(deps.assignmentRepository()),
+                archiveProcessing(deps.archiveProcessor()),
+                persistence(deps.archivePersistenceProcessor()),
+                caching(deps.archiveCacheClient()),
+                publishing(deps.publisher(), deps.eventMapper())
         ));
     }
 
-    private Responsibility<RoomArchiveContext> handleValidation(RoomArchiveValidator validator) {
+    private Responsibility<RoomArchiveContext> validation(RoomArchiveValidator validator) {
         return new ValidatorResponsibility<>(validator);
     }
 
-    private Responsibility<RoomArchiveContext> handleQuery(FlightAssignmentRepository repository) {
+    private Responsibility<RoomArchiveContext> query(FlightAssignmentRepository repository) {
         return new PersistenceQueryResponsibility<>(
                 repository::findByFlightId,
                 RoomArchiveContext::getId,
                 (context, assignment) -> context.setExistingAssignment(assignment.orElse(null)));
     }
 
-    private Responsibility<RoomArchiveContext> handleArchiveProcessing(ArchiveProcessor archiveProcessor) {
+    private Responsibility<RoomArchiveContext> archiveProcessing(ArchiveProcessor archiveProcessor) {
         return new ProcessingResponsibility<>(archiveProcessor::process);
     }
 
-    private Responsibility<RoomArchiveContext> handlePersistence(FlightAssignmentRepository repository) {
-        return new PersistenceResponsibility<>(
-                repository::save,
-                context -> Optional.of(context.getExistingAssignment()),
-                RoomArchiveContext::setSavedAssignment);
+    private Responsibility<RoomArchiveContext> persistence(ArchivePersistenceProcessor processor) {
+        return new ProcessingResponsibility<>(processor::save);
     }
 
-    private Responsibility<RoomArchiveContext> handleCaching(ArchiveAssignmentCacheClient cacheClient) {
+    private Responsibility<RoomArchiveContext> caching(ArchiveAssignmentCacheClient cacheClient) {
         return new CacheResponsibility<>(
                 cacheClient,
                 context -> context.getSavedAssignment().getFlightId(),
@@ -66,7 +62,7 @@ public class RoomArchiveChainProvider {
                 RoomArchiveContext::setCacheSynced);
     }
 
-    private Responsibility<RoomArchiveContext> handlePublishing(FlightAssignmentPublisher publisher, ArchiveEventMapper archiveEventMapper) {
+    private Responsibility<RoomArchiveContext> publishing(FlightAssignmentPublisher publisher, ArchiveEventMapper archiveEventMapper) {
         return new EventProducerResponsibility<>(
                 publisher, archiveEventMapper::map, RoomArchiveContext::setEventPublishSubmitted);
     }

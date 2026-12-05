@@ -9,4 +9,8 @@ import java.util.List;
 public class CrewAssignmentDiff {
     List<String> addedUserIds;
     List<FlightAssignment.AssignmentEntry> addedAssignments;
+
+    public boolean hasChanges() {
+        return !addedUserIds.isEmpty();
+    }
 }

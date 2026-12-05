@@ -27,7 +27,6 @@ public class RoomActivationContext {
     private boolean wasReactivated;
     private DeskAssignmentDiff deskAssignmentDiff;
     private List<String> assignedDeskIds;
-    private List<String> assignedUserIds;
     private List<AssignmentEntry> assignments;
 
     public String requireFlightId() {

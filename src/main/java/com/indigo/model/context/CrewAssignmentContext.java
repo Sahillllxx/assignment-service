@@ -19,4 +19,7 @@ public class CrewAssignmentContext {
     private CrewLookupCriteria lookupCriteria;
     private List<String> crewEmails;
     private CrewAssignmentDiff crewAssignmentDiff;
+    private FlightAssignment savedAssignment;
+    private Boolean cacheSynced;
+    private Boolean eventPublishSubmitted;
 }

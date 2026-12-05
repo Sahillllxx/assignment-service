@@ -4,6 +4,7 @@ public enum AssignmentUpdateReason {
     ACTIVE_ROOM,
     ROOM_REACTIVATED,
     ROOM_ARCHIVED,
+    CREW_ASSIGNED,
     REGISTRATION_CHANGE,
     TERMINAL_CHANGE
 }

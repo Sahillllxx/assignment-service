@@ -153,7 +153,6 @@ public final class DeskAssignmentDiffService {
                 .id(existing.getId())
                 .flightId(existing.getFlightId())
                 .assignedDeskIds(new ArrayList<>(finalDesks))
-                .assignedUserIds(existing.getAssignedUserIds())
                 .assignments(entries)
                 .isActive(existing.isActive())
                 .createdAt(existing.getCreatedAt())

@@ -5,7 +5,6 @@ import com.indigo.design.cor.ResponsibilityChain;
 import com.indigo.design.cor.responsibilities.conditional.ConditionalResponsibility;
 import com.indigo.design.cor.responsibilities.cache.CacheResponsibility;
 import com.indigo.design.cor.responsibilities.events.producer.EventProducerResponsibility;
-import com.indigo.design.cor.responsibilities.persistence.command.PersistenceResponsibility;
 import com.indigo.design.cor.responsibilities.persistence.query.PersistenceQueryResponsibility;
 import com.indigo.design.cor.responsibilities.processing.ProcessingResponsibility;
 import com.indigo.design.cor.responsibilities.search.SearchClient;
@@ -17,6 +16,7 @@ import com.indigo.model.context.TimelineContext;
 import com.indigo.model.event.FlightRoomDetails;
 import com.indigo.repository.FlightAssignmentRepository;
 import com.indigo.service.DeskAssignmentDiffService;
+import com.indigo.service.AssignmentPersistenceProcessor;
 import com.indigo.service.FlightAssignmentPublisher;
 import com.indigo.service.FlightRoomLookupService;
 import com.indigo.service.TimelineAssignmentCacheClient;
@@ -27,7 +27,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
-import java.util.Optional;
 
 @Configuration(proxyBeanMethods = false)
 public class TimelineChainProvider {
@@ -35,62 +34,59 @@ public class TimelineChainProvider {
     @Bean
     ResponsibilityChain<TimelineContext> timelineChain(TimelineDeps deps) {
         return new ResponsibilityChain<>(List.of(
-                handleValidation(deps.validator()),
-                handleRoomQuery(deps.lookupService()),
-                handleRoomProcessing(deps.roomProcessor()),
-                handleAssignmentQuery(deps.assignmentRepository()),
-                handleAssignmentProcessing(deps.assignmentProcessor()),
-                handleSearch(deps.searchClient(), deps.deskAssignmentMapper()),
-                handleDiffProcessing(deps.deskAssignmentDiffService()),
-                handlePersistence(deps.assignmentRepository()),
-                handleCache(deps.cacheClient()),
-                handlePublish(deps.publisher(), deps.eventMapper())
+                validation(deps.validator()),
+                query(deps.lookupService()),
+                roomProcessing(deps.roomProcessor()),
+                assignmentQuery(deps.assignmentRepository()),
+                assignmentProcessing(deps.assignmentProcessor()),
+                search(deps.searchClient(), deps.deskAssignmentMapper()),
+                diffProcessing(deps.deskAssignmentDiffService()),
+                persistence(deps.assignmentPersistenceProcessor()),
+                cache(deps.cacheClient()),
+                publish(deps.publisher(), deps.eventMapper())
         ));
     }
 
-    private Responsibility<TimelineContext> handleValidation(TimelineValidator validator) {
+    private Responsibility<TimelineContext> validation(TimelineValidator validator) {
         return new ValidatorResponsibility<>(validator);
     }
 
-    private Responsibility<TimelineContext> handleRoomQuery(FlightRoomLookupService lookupService) {
+    private Responsibility<TimelineContext> query(FlightRoomLookupService lookupService) {
         return new PersistenceQueryResponsibility<>(
                 lookupService::findByFlightId,
                 TimelineContext::getFlightId,
                 (context, roomDocument) -> context.setRoomDocument(roomDocument.orElse(null)));
     }
 
-    private Responsibility<TimelineContext> handleRoomProcessing(TimelineRoomProcessor roomProcessor) {
+    private Responsibility<TimelineContext> roomProcessing(TimelineRoomProcessor roomProcessor) {
         return new ProcessingResponsibility<>(roomProcessor::process);
     }
 
-    private Responsibility<TimelineContext> handleAssignmentQuery(FlightAssignmentRepository repository) {
+    private Responsibility<TimelineContext> assignmentQuery(FlightAssignmentRepository repository) {
         return new PersistenceQueryResponsibility<>(
                 repository::findByFlightId,
                 TimelineContext::getResolvedFlightId,
                 (context, assignment) -> context.setExistingAssignment(assignment.orElse(null)));
     }
 
-    private Responsibility<TimelineContext> handleAssignmentProcessing(TimelineAssignmentProcessor assignmentProcessor) {
+    private Responsibility<TimelineContext> assignmentProcessing(TimelineAssignmentProcessor assignmentProcessor) {
         return new ProcessingResponsibility<>(assignmentProcessor::process);
     }
 
-    private Responsibility<TimelineContext> handleSearch(
+    private Responsibility<TimelineContext> search(
             SearchClient<FlightRoomDetails, List<String>> searchClient, DeskAssignmentMapper mapper) {
         return new SearchEngineResponsibility<>(searchClient, TimelineContext::getRoomDetail, mapper::mapTimeLineAssignments);
     }
 
-    private Responsibility<TimelineContext> handleDiffProcessing(DeskAssignmentDiffService diffService) {
+    private Responsibility<TimelineContext> diffProcessing(DeskAssignmentDiffService diffService) {
         return new ProcessingResponsibility<>(diffService::process);
     }
 
-    private Responsibility<TimelineContext> handlePersistence(FlightAssignmentRepository repository) {
-        return new PersistenceResponsibility<>(
-                repository::save,
-                context -> Optional.of(context.getDeskAssignmentDiff().getAssignment()),
-                TimelineContext::setSavedAssignment);
+    private Responsibility<TimelineContext> persistence(AssignmentPersistenceProcessor processor) {
+        return new ProcessingResponsibility<>(processor::save);
     }
 
-    private Responsibility<TimelineContext> handleCache(TimelineAssignmentCacheClient cacheClient) {
+    private Responsibility<TimelineContext> cache(TimelineAssignmentCacheClient cacheClient) {
         Responsibility<TimelineContext> cache = new CacheResponsibility<>(
                 cacheClient,
                 context -> context.getSavedAssignment().getFlightId(),
@@ -99,7 +95,7 @@ public class TimelineChainProvider {
         return new ConditionalResponsibility<>(this::hasDeskChanges, cache);
     }
 
-    private Responsibility<TimelineContext> handlePublish(
+    private Responsibility<TimelineContext> publish(
             FlightAssignmentPublisher publisher, AssignmentEventMapper mapper) {
         Responsibility<TimelineContext> producer = new EventProducerResponsibility<>(
                 publisher, mapper::map, TimelineContext::setEventPublishSubmitted);

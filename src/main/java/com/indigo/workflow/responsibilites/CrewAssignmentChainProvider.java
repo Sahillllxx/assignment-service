@@ -2,15 +2,23 @@ package com.indigo.workflow.responsibilites;
 
 import com.indigo.design.cor.Responsibility;
 import com.indigo.design.cor.ResponsibilityChain;
+import com.indigo.design.cor.responsibilities.cache.CacheResponsibility;
+import com.indigo.design.cor.responsibilities.conditional.ConditionalResponsibility;
+import com.indigo.model.FlightAssignment;
 import com.indigo.design.cor.responsibilities.persistence.query.PersistenceQueryResponsibility;
 import com.indigo.design.cor.responsibilities.processing.ProcessingResponsibility;
+import com.indigo.design.cor.responsibilities.events.producer.EventProducerResponsibility;
 import com.indigo.design.cor.responsibilities.validation.ValidatorResponsibility;
 import com.indigo.model.context.CrewAssignmentContext;
+import com.indigo.mapper.AssignmentEventMapper;
 import com.indigo.repository.FlightAssignmentRepository;
 import com.indigo.service.CrewAssignmentProcessor;
+import com.indigo.service.CrewAssignmentCacheClient;
+import com.indigo.service.AssignmentPersistenceProcessor;
 import com.indigo.service.CrewAssignmentDiffService;
 import com.indigo.service.CrewLookupCriteriaProcessor;
 import com.indigo.service.CrewLookupProcessor;
+import com.indigo.service.FlightAssignmentPublisher;
 import com.indigo.workflow.validations.CrewAssignmentValidator;
 import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Bean;
@@ -27,7 +35,11 @@ public class CrewAssignmentChainProvider {
                                                                    CrewAssignmentProcessor assignmentProcessor,
                                                                    CrewLookupCriteriaProcessor criteriaProcessor,
                                                                    CrewLookupProcessor lookupProcessor,
-                                                                   CrewAssignmentDiffService crewDiffService) {
+                                                                   CrewAssignmentDiffService crewDiffService,
+                                                                   AssignmentPersistenceProcessor persistenceProcessor,
+                                                                   CrewAssignmentCacheClient cacheClient,
+                                                                   FlightAssignmentPublisher publisher,
+                                                                   AssignmentEventMapper eventMapper) {
         return new ResponsibilityChain<>(List.of(
                 validation(validator),
                 assignmentQuery(repository),
@@ -35,8 +47,45 @@ public class CrewAssignmentChainProvider {
                 criteriaProcess(criteriaProcessor),
                 crewLookUpProcessor(lookupProcessor),
                 resolvedAssignmentQuery(repository),
-                crewDiffService(crewDiffService)
+                crewDiffService(crewDiffService),
+                crewPersistence(persistenceProcessor),
+                cacheUpdate(cacheClient),
+                publishEvent(publisher, eventMapper)
         ));
+    }
+
+    private @NonNull ConditionalResponsibility<CrewAssignmentContext> publishEvent(FlightAssignmentPublisher publisher, AssignmentEventMapper eventMapper) {
+        return new ConditionalResponsibility<>(this::hasChanges, publish(publisher, eventMapper));
+    }
+
+    private ConditionalResponsibility<CrewAssignmentContext> cacheUpdate(CrewAssignmentCacheClient cacheClient) {
+        return new ConditionalResponsibility<>(this::hasActiveAssignment, cache(cacheClient));
+    }
+
+    private ConditionalResponsibility<CrewAssignmentContext> crewPersistence(AssignmentPersistenceProcessor persistenceProcessor) {
+        return new ConditionalResponsibility<>(this::hasChanges, new ProcessingResponsibility<>(persistenceProcessor::save));
+    }
+
+    private boolean hasChanges(CrewAssignmentContext context) {
+        return context.getCrewAssignmentDiff().hasChanges();
+    }
+
+    private boolean hasActiveAssignment(CrewAssignmentContext context) {
+        FlightAssignment assignment = context.getSavedAssignment() != null
+                ? context.getSavedAssignment() : context.getExistingAssignment();
+        return assignment != null && assignment.isActive();
+    }
+
+    private Responsibility<CrewAssignmentContext> cache(CrewAssignmentCacheClient cacheClient) {
+        return new CacheResponsibility<>(
+                cacheClient,
+                context -> context.getLookupCriteria().getFlightId(),
+                crewAssignmentContext -> crewAssignmentContext,
+                CrewAssignmentContext::setCacheSynced);
+    }
+
+    private Responsibility<CrewAssignmentContext> publish(FlightAssignmentPublisher publisher, AssignmentEventMapper eventMapper) {
+        return new EventProducerResponsibility<>(publisher, eventMapper::map, CrewAssignmentContext::setEventPublishSubmitted);
     }
 
     private ProcessingResponsibility<CrewAssignmentContext> crewDiffService(CrewAssignmentDiffService crewDiffService) {

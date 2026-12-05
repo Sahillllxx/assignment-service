@@ -6,6 +6,7 @@ import com.indigo.mapper.DeskAssignmentMapper;
 import com.indigo.model.event.FlightRoomDetails;
 import com.indigo.repository.FlightAssignmentRepository;
 import com.indigo.service.DeskAssignmentDiffService;
+import com.indigo.service.AssignmentPersistenceProcessor;
 import com.indigo.service.FlightAssignmentPublisher;
 import com.indigo.service.FlightRoomLookupService;
 import com.indigo.service.TimelineAssignmentCacheClient;
@@ -26,6 +27,7 @@ public record TimelineDeps(
         SearchClient<FlightRoomDetails, List<String>> searchClient,
         DeskAssignmentMapper deskAssignmentMapper,
         DeskAssignmentDiffService deskAssignmentDiffService,
+        AssignmentPersistenceProcessor assignmentPersistenceProcessor,
         TimelineAssignmentCacheClient cacheClient,
         AssignmentEventMapper eventMapper,
         FlightAssignmentPublisher publisher

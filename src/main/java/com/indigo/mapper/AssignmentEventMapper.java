@@ -2,6 +2,7 @@ package com.indigo.mapper;
 
 import com.indigo.model.FlightAssignment;
 import com.indigo.model.context.DeskAssignmentDiff;
+import com.indigo.model.context.CrewAssignmentContext;
 import com.indigo.model.context.RoomActivationContext;
 import com.indigo.model.context.TimelineContext;
 import com.indigo.model.event.AssignmentEventType;
@@ -15,6 +16,23 @@ import java.util.Objects;
 
 @Component
 public final class AssignmentEventMapper {
+
+    public FlightRoomAssignedEvent map(CrewAssignmentContext context) {
+        Objects.requireNonNull(context, "Crew assignment context is required");
+        FlightAssignment assignment = Objects.requireNonNull(context.getSavedAssignment(), "Saved assignment is required");
+        return FlightRoomAssignedEvent.builder()
+                .eventType(AssignmentEventType.ASSIGNMENT_CHANGED)
+                .updateReason(AssignmentUpdateReason.CREW_ASSIGNED)
+                .flightId(assignment.getFlightId())
+                .addedDeskIds(List.of())
+                .removedDeskIds(List.of())
+                .assignedDeskIds(assignment.getAssignedDeskIds())
+                .assignedUserIds(assignment.getAssignedUserIds())
+                .removedUserIds(List.of())
+                .timestamp(Instant.now())
+                .build();
+    }
+
     public FlightRoomAssignedEvent map(RoomActivationContext context) {
         Objects.requireNonNull(context, "Room activation context is required");
         FlightAssignment assignment = Objects.requireNonNull(context.getSavedAssignment(), "Saved assignment is required");

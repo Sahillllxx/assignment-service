@@ -41,23 +41,36 @@ public final class AssignmentCacheService implements CacheClient<RoomActivationC
         if (!flightId.equals(assignment.getFlightId())) {
             throw new IllegalArgumentException("Cache key must match saved assignment flight ID");
         }
-        validateKeys();
+        requireKey(properties.getFlightDeskMap(), CacheConstants.FLIGHT_DESK_MAP);
+        requireKey(properties.getDeskFlightMap(), CacheConstants.DESK_FLIGHT_MAP);
         Set<String> desks = validIds(assignment.getAssignedDeskIds(), false);
         Set<String> removedDesks = validIds(diff.getRemovedDeskIds(), false);
-        Set<String> users = assignment.getAssignedUserIds() == null
-                ? null : validIds(assignment.getAssignedUserIds(), true);
 
         try {
             writeFlightMapping(properties.getFlightDeskMap(), flightId, desks);
             updateReverseMappings(properties.getDeskFlightMap(), flightId, removedDesks, false);
             updateReverseMappings(properties.getDeskFlightMap(), flightId, desks, true);
-            if (users != null) {
-                writeFlightMapping(properties.getFlightUserMap(), flightId, users);
-                updateReverseMappings(properties.getUserFlightMap(), flightId, users, true);
-            }
             return true;
         } catch (DataAccessException exception) {
-            log.error("Failed to sync Redis assignments for flightId={}", flightId, exception);
+            log.error("Failed to sync Redis desk assignments for flightId={}", flightId, exception);
+            return false;
+        }
+    }
+
+    public Boolean syncUsers(String flightId, FlightAssignment assignment) {
+        Objects.requireNonNull(assignment, "Saved assignment is required");
+        if (!Objects.equals(flightId, assignment.getFlightId()) || flightId == null || flightId.isBlank()) {
+            throw new IllegalArgumentException("Cache key must match saved assignment flight ID");
+        }
+        requireKey(properties.getFlightUserMap(), CacheConstants.FLIGHT_USER_MAP);
+        requireKey(properties.getUserFlightMap(), CacheConstants.USER_FLIGHT_MAP);
+        Set<String> users = validIds(assignment.getAssignedUserIds(), true);
+        try {
+            writeFlightMapping(properties.getFlightUserMap(), flightId, users);
+            updateReverseMappings(properties.getUserFlightMap(), flightId, users, true);
+            return true;
+        } catch (DataAccessException exception) {
+            log.error("Failed to sync Redis user assignments for flightId={}", flightId, exception);
             return false;
         }
     }

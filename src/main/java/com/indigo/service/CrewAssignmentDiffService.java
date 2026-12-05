@@ -45,8 +45,8 @@ public final class CrewAssignmentDiffService {
         }
         context.setCrewAssignmentDiff(new CrewAssignmentDiff(List.copyOf(addedUsers), List.copyOf(addedEntries)));
         if (addedUsers.isEmpty()) {
-            log.info("No new crew assignments for flightId={}", context.getLookupCriteria().getFlightId());
-            return ChainDecision.STOP;
+            log.info("No new crew assignments for flightId={}, only Redis user maps will be synced",
+                    context.getLookupCriteria().getFlightId());
         }
         return ChainDecision.CONTINUE;
     }
