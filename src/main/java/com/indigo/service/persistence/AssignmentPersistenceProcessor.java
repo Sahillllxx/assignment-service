@@ -3,6 +3,9 @@ package com.indigo.service.persistence;
 import com.indigo.design.cor.ChainDecision;
 import com.indigo.model.FlightAssignment;
 import com.indigo.adapters.context.CrewAssignmentContext;
+import com.indigo.adapters.context.CrewAssignmentDiff;
+import com.indigo.adapters.context.FlightManagerAssignmentContext;
+import com.indigo.adapters.context.FlightManagerAssignmentDiff;
 import com.indigo.adapters.context.RoomActivationContext;
 import com.indigo.adapters.context.TimelineContext;
 import com.indigo.repository.AssignmentUpsertWriter;
@@ -46,17 +49,33 @@ public final class AssignmentPersistenceProcessor {
             log.info("Skipping crew save for inactive assignment flightId={}", flightId);
             return ChainDecision.STOP;
         }
-        context.setSavedAssignment(writer.upsert(flightId, crewUpdate(context, previous), false, true));
+        CrewAssignmentDiff diff = context.getCrewAssignmentDiff();
+        context.setSavedAssignment(writer.upsert(flightId,
+                userUpdate(previous, diff.getAddedUserIds(), diff.getAddedAssignments()), false, true));
         return ChainDecision.CONTINUE;
     }
 
-    private FlightAssignment crewUpdate(CrewAssignmentContext context, FlightAssignment previous) {
+    public ChainDecision save(FlightManagerAssignmentContext context) {
+        String flightId = context.getLookupCriteria().getFlightId();
+        FlightAssignment previous = context.getExistingAssignment();
+        if (isInactive(previous)) {
+            log.info("Skipping flight manager save for inactive assignment flightId={}", flightId);
+            return ChainDecision.STOP;
+        }
+        FlightManagerAssignmentDiff diff = context.getFlightManagerAssignmentDiff();
+        context.setSavedAssignment(writer.upsert(flightId,
+                userUpdate(previous, diff.getAddedUserIds(), diff.getAddedAssignments()), false, true));
+        return ChainDecision.CONTINUE;
+    }
+
+    private FlightAssignment userUpdate(FlightAssignment previous, List<String> addedUsers,
+                                        List<FlightAssignment.AssignmentEntry> addedEntries) {
         List<String> users = previous == null || previous.getAssignedUserIds() == null
                 ? new ArrayList<>() : new ArrayList<>(previous.getAssignedUserIds());
         List<FlightAssignment.AssignmentEntry> entries = previous == null || previous.getAssignments() == null
                 ? new ArrayList<>() : new ArrayList<>(previous.getAssignments());
-        users.addAll(context.getCrewAssignmentDiff().getAddedUserIds());
-        entries.addAll(context.getCrewAssignmentDiff().getAddedAssignments());
+        users.addAll(addedUsers);
+        entries.addAll(addedEntries);
         return FlightAssignment.builder().assignedUserIds(users).assignments(entries).build();
     }
 

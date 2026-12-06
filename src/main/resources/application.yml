@@ -1,3 +1,9 @@
+server:
+  port: 8083
+  shutdown: graceful
+  max-http-request-header-size: 32KB
+  max-http-response-header-size: 32KB
+
 spring:
   application:
     name: assignment-service
@@ -34,10 +40,21 @@ spring:
     type: none
 
 converse:
-  # Crew API uses converse.crew.{enabled,token-url,client-id,client-secret,scope,
-  # crew-on-flight-url,crew-data-by-crew-id-url,user-key,email-encryption-key}.
-  # Feign clients use connect-timeout-millis and read-timeout-millis for both APIs.
-  # Supply credentials through environment variables or an external secret store.
+  crew:
+    enabled: ${CREW_SYNC_ENABLED:true}
+    token-url: https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0/token
+    client-id: ${CLIENT_ID}
+    client-secret: ${CLIENT_SECRET}
+    scope: api://${CREW_SCOPE}/.default
+    crew-on-flight-url: https://wingops-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in:443/aimscrewms/api/v2/crewOnFlight
+    crew-data-by-crew-id-url: https://wingops-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in:443/aimscrewms/api/v2/allCrewDataByCrewId
+    user-key: ${CREW_API_USER_KEY}
+    email-encryption-key: ${CREW_EMAIL_ENCRYPTION_KEY}
+  flight-manager:
+    enabled: ${FLIGHT_MANAGER_ENABLED:true}
+    token-url: ${FLIGHT_MANAGER_TOKEN_URL:}
+    base-url: ${FLIGHT_MANAGER_BASE_URL:}
+    user-key: ${FLIGHT_MANAGER_USER_KEY:}
   kafka:
     topics:
       room-active: ${ROOM_ACTIVE_TOPIC:converse.${ENV:test}.flight.room.active.v1.json}

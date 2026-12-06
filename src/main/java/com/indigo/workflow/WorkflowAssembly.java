@@ -1,11 +1,13 @@
 package com.indigo.workflow;
 
 import com.indigo.adapters.CrewAssignmentAdapter;
+import com.indigo.adapters.FlightManagerAssignmentAdapter;
 import com.indigo.adapters.RoomActivationAdapter;
 import com.indigo.adapters.RoomArchiveAdapter;
 import com.indigo.adapters.TimelineAdapter;
 import com.indigo.design.cor.ResponsibilityChain;
 import com.indigo.adapters.context.CrewAssignmentContext;
+import com.indigo.adapters.context.FlightManagerAssignmentContext;
 import com.indigo.adapters.context.RoomActivationContext;
 import com.indigo.adapters.context.RoomArchiveContext;
 import com.indigo.adapters.context.TimelineContext;
@@ -30,6 +32,13 @@ public class WorkflowAssembly {
     EventWorkFlowProcessor<FlightRoomActivatedEvent, CrewAssignmentContext> crewAssignmentEventProcessor(
             CrewAssignmentAdapter adapter,
             @Qualifier("crewAssignmentChain") ResponsibilityChain<CrewAssignmentContext> chain) {
+        return new EventWorkFlowProcessor<>(adapter, chain);
+    }
+
+    @Bean
+    EventWorkFlowProcessor<FlightRoomActivatedEvent, FlightManagerAssignmentContext> flightManagerAssignmentEventProcessor(
+            FlightManagerAssignmentAdapter adapter,
+            @Qualifier("flightManagerAssignmentChain") ResponsibilityChain<FlightManagerAssignmentContext> chain) {
         return new EventWorkFlowProcessor<>(adapter, chain);
     }
 

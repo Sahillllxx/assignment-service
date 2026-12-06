@@ -1,10 +1,9 @@
 package com.indigo.event.consumer;
 
-import com.indigo.adapters.context.RoomActivationContext;
+import com.indigo.design.command.CommandInvoker;
 import com.indigo.model.event.EventEnvelope;
 import com.indigo.model.event.FlightRoomActivatedEvent;
 import com.indigo.util.EventConsumerHandler;
-import com.indigo.workflow.EventWorkFlowProcessor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -18,13 +17,13 @@ import org.springframework.stereotype.Component;
 public class FlightRoomEventConsumer {
 
     private final EventConsumerHandler eventConsumerHandler;
-    private final EventWorkFlowProcessor<FlightRoomActivatedEvent, RoomActivationContext> eventWorkFlowProcessor;
+    private final CommandInvoker<FlightRoomActivatedEvent> roomActiveCommandInvoker;
 
     @KafkaListener(topics = "${converse.kafka.topics.room-active}")
     public void handleRoomActive(@Payload EventEnvelope<?> eventEnvelope, Acknowledgment acknowledgment) {
         eventConsumerHandler.handle(eventEnvelope, acknowledgment, FlightRoomActivatedEvent.class, event -> {
             log.info("Processing room-active event for flightId={}", event.getId());
-            eventWorkFlowProcessor.process(event);
+            roomActiveCommandInvoker.invoke(event);
         });
     }
 }

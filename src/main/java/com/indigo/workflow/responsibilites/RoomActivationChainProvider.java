@@ -38,7 +38,7 @@ public class RoomActivationChainProvider {
                 validation(components.validator()),
                 query(components.assignmentRepository()),
                 reactivationProcessing(components.reactivationProcessor()),
-                reactivationPersistence(components.reactivationCommand()),
+                reactivationCommand(components.reactivationCommand()),
                 search(components.searchClient(), components.deskAssignmentMapper()),
                 diffProcessing(components.deskAssignmentDiffService()),
                 save(components.assignmentPersistenceProcessor()),
@@ -58,11 +58,11 @@ public class RoomActivationChainProvider {
                 (context, assignment) -> context.setExistingAssignment(assignment.orElse(null)));
     }
 
-    private Responsibility<RoomActivationContext> reactivationProcessing(ReactivationProcessor processor) {
-        return new ProcessingResponsibility<>(processor::process);
+    private Responsibility<RoomActivationContext> reactivationProcessing(ReactivationProcessor reactivationProcessor) {
+        return new ProcessingResponsibility<>(reactivationProcessor::process);
     }
 
-    private Responsibility<RoomActivationContext> reactivationPersistence(ReactivationCommand command) {
+    private Responsibility<RoomActivationContext> reactivationCommand(ReactivationCommand command) {
         return new PersistenceResponsibility<>(
                 command,
                 context -> Optional.ofNullable(context.getReactivationAssignmentId()),

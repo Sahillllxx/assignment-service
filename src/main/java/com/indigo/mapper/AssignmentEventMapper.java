@@ -3,6 +3,7 @@ package com.indigo.mapper;
 import com.indigo.model.FlightAssignment;
 import com.indigo.adapters.context.DeskAssignmentDiff;
 import com.indigo.adapters.context.CrewAssignmentContext;
+import com.indigo.adapters.context.FlightManagerAssignmentContext;
 import com.indigo.adapters.context.RoomActivationContext;
 import com.indigo.adapters.context.TimelineContext;
 import com.indigo.model.event.AssignmentEventType;
@@ -19,10 +20,19 @@ public final class AssignmentEventMapper {
 
     public FlightRoomAssignedEvent map(CrewAssignmentContext context) {
         Objects.requireNonNull(context, "Crew assignment context is required");
-        FlightAssignment assignment = Objects.requireNonNull(context.getSavedAssignment(), "Saved assignment is required");
+        return userAssignmentEvent(context.getSavedAssignment(), AssignmentUpdateReason.CREW_ASSIGNED);
+    }
+
+    public FlightRoomAssignedEvent map(FlightManagerAssignmentContext context) {
+        Objects.requireNonNull(context, "Flight manager assignment context is required");
+        return userAssignmentEvent(context.getSavedAssignment(), AssignmentUpdateReason.FLIGHT_MANAGER_ASSIGNED);
+    }
+
+    private FlightRoomAssignedEvent userAssignmentEvent(FlightAssignment savedAssignment, AssignmentUpdateReason reason) {
+        FlightAssignment assignment = Objects.requireNonNull(savedAssignment, "Saved assignment is required");
         return FlightRoomAssignedEvent.builder()
                 .eventType(AssignmentEventType.ASSIGNMENT_CHANGED)
-                .updateReason(AssignmentUpdateReason.CREW_ASSIGNED)
+                .updateReason(reason)
                 .flightId(assignment.getFlightId())
                 .addedDeskIds(List.of())
                 .removedDeskIds(List.of())
