@@ -18,6 +18,28 @@ import java.util.Objects;
 @Component
 public final class AssignmentEventMapper {
 
+    public FlightRoomAssignedEvent mapDeskConfigUpdate(FlightAssignment assignment, DeskAssignmentDiff diff) {
+        return mapDeskConfigChange(assignment, diff, AssignmentUpdateReason.DESK_CONFIG_UPDATED);
+    }
+
+    public FlightRoomAssignedEvent mapDeskConfigChange(FlightAssignment assignment, DeskAssignmentDiff diff,
+                                                       AssignmentUpdateReason reason) {
+        Objects.requireNonNull(assignment, "Saved assignment is required");
+        Objects.requireNonNull(diff, "Desk assignment diff is required");
+        Objects.requireNonNull(reason, "Update reason is required");
+        return FlightRoomAssignedEvent.builder()
+                .eventType(AssignmentEventType.ASSIGNMENT_CHANGED)
+                .updateReason(reason)
+                .flightId(assignment.getFlightId())
+                .addedDeskIds(diff.getAddedDeskIds())
+                .removedDeskIds(diff.getRemovedDeskIds())
+                .assignedDeskIds(assignment.getAssignedDeskIds())
+                .assignedUserIds(assignment.getAssignedUserIds())
+                .removedUserIds(List.of())
+                .timestamp(Instant.now())
+                .build();
+    }
+
     public FlightRoomAssignedEvent map(CrewAssignmentContext context) {
         Objects.requireNonNull(context, "Crew assignment context is required");
         return userAssignmentEvent(context.getSavedAssignment(), AssignmentUpdateReason.CREW_ASSIGNED);

@@ -20,8 +20,16 @@ public final class TimelineRoomDetailMapper {
                 && StringUtils.hasText(context.getAircraftType())) {
             aircraftType = context.getAircraftType().trim();
         }
+        return map(room, context.getResolvedFlightId(), aircraftType);
+    }
+
+    public FlightRoomDetails map(FlightRoomDocument room, String flightId) {
+        return map(room, flightId, room.getAircraftType());
+    }
+
+    private FlightRoomDetails map(FlightRoomDocument room, String flightId, String aircraftType) {
         return FlightRoomDetails.builder()
-                .id(Objects.requireNonNull(context.getResolvedFlightId(), "Resolved flight ID is required"))
+                .id(Objects.requireNonNull(flightId, "Resolved flight ID is required"))
                 .legId(room.getLegId())
                 .carrier(room.getCarrier())
                 .dateOfOrigin(room.getDateOfOrigin())

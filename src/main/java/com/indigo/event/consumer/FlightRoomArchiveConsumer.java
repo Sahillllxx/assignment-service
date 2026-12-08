@@ -4,7 +4,7 @@ import com.indigo.adapters.context.RoomArchiveContext;
 import com.indigo.model.event.EventEnvelope;
 import com.indigo.model.event.FlightRoomArchivedEvent;
 import com.indigo.util.EventConsumerHandler;
-import com.indigo.workflow.EventWorkFlowProcessor;
+import com.indigo.workflow.event.EventWorkFlowProcessor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;

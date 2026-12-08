@@ -15,6 +15,7 @@ import java.net.URI;
 // Every call supplies the configured full URL via its URI argument.
 @FeignClient(name = "crewRoster", url = "http://localhost", configuration = CrewFeignConfiguration.class)
 public interface CrewRosterFeignClient {
+
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     CrewOnFlightResponse fetchCrewOnFlight(URI endpoint, @RequestHeader("Authorization") String authorization,
                                           @RequestHeader("user_key") String userKey,

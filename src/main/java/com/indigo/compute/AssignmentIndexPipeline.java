@@ -22,7 +22,7 @@ public class AssignmentIndexPipeline {
     private final IndexGenerationService indexGenerationService;
     private final AssignmentIndexWriter indexWriter;
 
-    public void orchestrate() {
+    public AssignmentIndexSnapshot orchestrate() {
         log.info("Starting desk assignment index rebuild");
         StopWatch stopWatch = new StopWatch();
         stopWatch.start();
@@ -37,5 +37,6 @@ public class AssignmentIndexPipeline {
         stopWatch.stop();
         log.info("Desk assignment indexes rebuilt in {} ms (configs={}, aircraftMasters={})",
             stopWatch.getTotalTimeMillis(), configs.size(), masters.size());
+        return snapshot;
     }
 }

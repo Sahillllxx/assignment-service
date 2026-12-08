@@ -27,6 +27,19 @@ public class DefaultDeskQueryService implements DeskQueryService {
             return Set.of();
         }
         SingletonSupplier<AssignmentIndexSnapshot> indexes = SingletonSupplier.of(() -> indexReader.readIndexes(roomDetails));
+        return searchDesks(roomDetails, indexes);
+    }
+
+    @Override
+    public Set<String> searchDesks(FlightRoomDetails roomDetails, AssignmentIndexSnapshot snapshot) {
+        if (roomDetails == null) {
+            return Set.of();
+        }
+        return searchDesks(roomDetails, () -> snapshot);
+    }
+
+    private Set<String> searchDesks(FlightRoomDetails roomDetails,
+                                    java.util.function.Supplier<AssignmentIndexSnapshot> indexes) {
         return strategies.stream()
             .filter(strategy -> strategy.supports(roomDetails))
             .flatMap(strategy -> strategy.match(roomDetails, indexes.get()).stream())

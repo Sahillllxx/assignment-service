@@ -3,7 +3,7 @@ package com.indigo.command;
 import com.indigo.adapters.context.FlightManagerAssignmentContext;
 import com.indigo.design.command.ProcessorCommand;
 import com.indigo.model.event.FlightRoomActivatedEvent;
-import com.indigo.workflow.EventWorkFlowProcessor;
+import com.indigo.workflow.event.EventWorkFlowProcessor;
 import org.springframework.stereotype.Component;
 
 @Component
