@@ -55,6 +55,28 @@ converse:
     token-url: ${FLIGHT_MANAGER_TOKEN_URL:}
     base-url: ${FLIGHT_MANAGER_BASE_URL:}
     user-key: ${FLIGHT_MANAGER_USER_KEY:}
+  master-catalog:
+    token-url: https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0/token
+    base-url: https://6eflightapi-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in
+    client-id: ${CLIENT_ID}
+    client-secret: ${CLIENT_SECRET}
+    connect-timeout-millis: 5000
+    read-timeout-millis: 15000
+    station:
+      enabled: true
+      scope: api://${STATION_CATALOG_SCOPE}/.default
+      user-key: ${STATION_CATALOG_USER_KEY}
+      sync-cron: "0 0 */12 * * *"
+    aircraft:
+      enabled: true
+      scope: api://${AIRCRAFT_CATALOG_SCOPE}/.default
+      user-key: ${AIRCRAFT_CATALOG_USER_KEY}
+      sync-cron: "0 4 */12 * * *"
+    aircraft-type:
+      enabled: true
+      scope: api://${AIRCRAFT_CATALOG_SCOPE}/.default
+      user-key: ${AIRCRAFT_CATALOG_USER_KEY}
+      sync-cron: "0 2 */12 * * *"
   kafka:
     topics:
       room-active: ${ROOM_ACTIVE_TOPIC:converse.${ENV:test}.flight.room.active.v1.json}
