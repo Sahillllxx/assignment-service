@@ -11,12 +11,12 @@ import org.springframework.web.bind.annotation.RequestHeader;
 @FeignClient(name = "aircraftCatalog", url = "${converse.master-catalog.base-url}", configuration = MasterCatalogConfiguration.class)
 public interface AircraftCatalogClient {
 
-    @PostMapping("/jocawsmaster/api/v1/MasterCatalogData/AircraftRecordCatalogData")
+    @PostMapping("${converse.master-catalog.aircraft.endpoint}")
     AircraftMasterResponse fetchAircraftRecords(@RequestHeader("Authorization") String authorization,
                                                 @RequestHeader("user-key") String userKey,
                                                 @RequestBody MasterCatalogDataRequest request);
 
-    @PostMapping("/jocawsmaster/api/v1/MasterCatalogData/AircraftTypeCatalogData")
+    @PostMapping("${converse.master-catalog.aircraft-type.endpoint}")
     AircraftTypeMasterResponse fetchAircraftTypes(@RequestHeader("Authorization") String authorization,
                                                   @RequestHeader("user-key") String userKey,
                                                   @RequestBody MasterCatalogDataRequest request);

@@ -45,29 +45,24 @@ public class DeskAssignmentConfigController {
     public CommonResponse<DeskAssignmentConfig> getConfigByDeskId(@PathVariable String deskId) {
         return configService.getConfigByDeskId(deskId)
                 .map(config -> CommonResponse.success(config, "Fetched desk assignment configuration"))
-                .orElse(CommonResponse.success(null, "No assignment configuration found for desk"));
+                .orElse(CommonResponse.success("No assignment configuration found for desk"));
     }
 
     @GetMapping
-    public CommonResponse<List<DeskAssignmentConfig>> listConfigs(
-            @RequestHeader(value = "x-sub-dept-code", required = false, defaultValue = "PLATFORM_OPS") String subDeptCode
-    ) {
+    public CommonResponse<List<DeskAssignmentConfig>> listConfigs(@RequestHeader(value = "x-sub-dept-code", required = false, defaultValue = "PLATFORM_OPS") String subDeptCode) {
         List<DeskAssignmentConfig> configs = configService.listConfigsForUser(subDeptCode);
         return CommonResponse.success(configs, "Fetched desk assignment configurations");
     }
 
     @DeleteMapping("/desk/{deskId}")
-    public ResponseEntity<CommonResponse<Void>> deleteConfig(
-            @PathVariable String deskId,
-            @RequestHeader(value = "x-user-id", required = false) String headerUserId,
-            Principal principal
-    ) {
-        ProcessingResult<DeskConfigDeleteContext> result = deleteWorkflow.process(
-                new DeskConfigDeleteRequest(deskId, resolveActorId(headerUserId, principal)));
+    public ResponseEntity<CommonResponse<Void>> deleteConfig(@PathVariable String deskId,
+                                                             @RequestHeader(value = "x-user-id", required = false) String headerUserId,
+                                                             Principal principal) {
+        ProcessingResult<DeskConfigDeleteContext> result = deleteWorkflow.process(new DeskConfigDeleteRequest(deskId, resolveActorId(headerUserId, principal)));
         if (result.decision() == ChainDecision.STOP) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(CommonResponse.error(result.state().getValidationError()));
         }
-        return ResponseEntity.ok(CommonResponse.success(null, "Desk assignment configuration soft deleted"));
+        return ResponseEntity.ok(CommonResponse.success("Desk assignment configuration soft deleted"));
     }
 
 

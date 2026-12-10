@@ -1,3 +1,17 @@
+ENV: test
+MONGODB_URI: mongodb://localhost:27017/6econverse
+REDIS_HOST: localhost
+KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+
+MASTER_CATALOG_BASE_URL: https://6eflightapi-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in
+CREW_ON_FLIGHT_URL: https://wingops-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in:443/aimscrewms/api/v2/crewOnFlight
+CREW_DATA_BY_CREW_ID_URL: https://wingops-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in:443/aimscrewms/api/v2/allCrewDataByCrewId
+FLIGHT_MANAGER_TOKEN_URL: https://aocs-suite-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in/ri-flightmanagement/api/Config/GetToken
+FLIGHT_MANAGER_BASE_URL: https://aocs-suite-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in/ri-flightmanagement
+
+USER_SERVICE_URL: http://localhost:8080
+
+
 server:
   port: 8083
   shutdown: graceful
@@ -7,22 +21,35 @@ server:
 spring:
   application:
     name: assignment-service
-
+  threads:
+    virtual:
+      enabled: true
   data:
     mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/6econverse}
+      uri: ${MONGODB_URI}
       auto-index-creation: true
     redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      timeout: 2000
-
+      host: ${REDIS_HOST}
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+      timeout: 5000ms
+      connect-timeout: 5000ms
+      ssl:
+        enabled: false
+      lettuce:
+        shutdown-timeout: 100ms
+        pool:
+          enabled: true
+          max-active: 20
+          max-idle: 10
+          min-idle: 8
+          max-wait: 5000ms
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     listener:
       ack-mode: manual_immediate
     consumer:
-      group-id: cg-assignment-service
+      group-id: 6e-converse-assignment-service-${ENV}
       auto-offset-reset: earliest
       enable-auto-commit: false
       key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
@@ -33,67 +60,158 @@ spring:
         spring.json.trusted.packages: "*"
         spring.json.use.type.headers: true
         spring.json.type.mapping: com.indigo.event.OutgoingEventEnvelope:com.indigo.model.event.EventEnvelope,com.indigo.flight_ingestion_service.event.OutgoingEventEnvelope:com.indigo.model.event.EventEnvelope,com.indigo.event.FlightRoomActivatedEvent:com.indigo.model.event.FlightRoomActivatedEvent,com.indigo.flight_ingestion_service.event.FlightRoomActivatedEvent:com.indigo.model.event.FlightRoomActivatedEvent,com.indigo.event.FlightRoomArchivedEvent:com.indigo.model.event.FlightRoomArchivedEvent,com.indigo.flight_ingestion_service.event.FlightRoomArchivedEvent:com.indigo.model.event.FlightRoomArchivedEvent
+
+#        # SSL configuration
+#        security.protocol: SASL_SSL
+#        sasl.mechanism: SCRAM-SHA-512
+#        ssl.truststore.type: PEM
+#        ssl.truststore.location: ${SSL_TRUSTSTORE_LOCATION}
+#        sasl.jaas.config: 'org.apache.kafka.common.security.scram.ScramLoginModule required username="${KAFKA_CONSUMER_USERNAME}" password="${KAFKA_CONSUMER_PASSWORD}";'
+
+        # Connection management
+        connections.max.idle.ms: 540000
+        metadata.max.age.ms: 300000
+        socket.connection.setup.timeout.ms: 10000
+        socket.connection.setup.timeout.max.ms: 30000
+
+        # Retry strategy
+        retry.backoff.ms: 100
+        retry.backoff.max.ms: 1000
+        metadata.recovery.strategy: rebootstrap
+
+        # Network buffer
+        receive.buffer.bytes: 131072
     producer:
+      acks: all
+      batch-size: 64000
+      compression-type: snappy
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.trusted.packages: "*"
+
+#        # SSL configuration
+#        security.protocol: SASL_SSL
+#        sasl.mechanism: SCRAM-SHA-512
+#        ssl.truststore.type: PEM
+#        ssl.truststore.location: ${SSL_TRUSTSTORE_LOCATION}
+#        sasl.jaas.config: 'org.apache.kafka.common.security.scram.ScramLoginModule required username="${KAFKA_PRODUCER_USERNAME}" password="${KAFKA_PRODUCER_PASSWORD}";'
+
+        # Connection management
+        connections.max.idle.ms: 540000
+        metadata.max.age.ms: 300000
+        socket.connection.setup.timeout.ms: 10000
+        socket.connection.setup.timeout.max.ms: 30000
+
+        # Reliability & Delivery
+        enable.idempotence: true
+        delivery.timeout.ms: 180000
+        request.timeout.ms: 120000
+        max.block.ms: 60000
+
+        # Retry strategy
+        retry.backoff.ms: 100
+        retry.backoff.max.ms: 1000
+        metadata.recovery.strategy: rebootstrap
+
+        # Performance optimization
+        buffer.memory: 33554432
+        batch.size: 64000
+        linger.ms: 10
+        max.request.size: 1048576
+        max.in.flight.requests.per.connection: 5
+
+        # I/O and network
+        send.buffer.bytes: 131072
+        receive.buffer.bytes: 131072
+
+        # Compression
+        compression.type: snappy
   cache:
     type: none
 
+logging:
+  level:
+    org.springframework.data.mongodb.core.MongoTemplate: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+
+# User defined Properties
+app:
+  user-service-url: ${USER_SERVICE_URL}
+
 converse:
-  crew:
-    enabled: ${CREW_SYNC_ENABLED:true}
-    token-url: https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0/token
-    client-id: ${CLIENT_ID}
-    client-secret: ${CLIENT_SECRET}
-    scope: api://${CREW_SCOPE}/.default
-    crew-on-flight-url: https://wingops-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in:443/aimscrewms/api/v2/crewOnFlight
-    crew-data-by-crew-id-url: https://wingops-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in:443/aimscrewms/api/v2/allCrewDataByCrewId
-    user-key: ${CREW_API_USER_KEY}
-    email-encryption-key: ${CREW_EMAIL_ENCRYPTION_KEY}
-  flight-manager:
-    enabled: ${FLIGHT_MANAGER_ENABLED:true}
-    token-url: ${FLIGHT_MANAGER_TOKEN_URL:}
-    base-url: ${FLIGHT_MANAGER_BASE_URL:}
-    user-key: ${FLIGHT_MANAGER_USER_KEY:}
   master-catalog:
     token-url: https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0/token
-    base-url: https://6eflightapi-uat-3scale-apicast-production.apps.ocpnonprodcl01.goindigo.in
+    base-url: ${MASTER_CATALOG_BASE_URL}
     client-id: ${CLIENT_ID}
     client-secret: ${CLIENT_SECRET}
     connect-timeout-millis: 5000
     read-timeout-millis: 15000
     station:
       enabled: true
+      endpoint: /joc/api/v1/station
       scope: api://${STATION_CATALOG_SCOPE}/.default
       user-key: ${STATION_CATALOG_USER_KEY}
-      sync-cron: "0 0 */12 * * *"
+      sync-cron: 0 0 */12 * * *
     aircraft:
       enabled: true
+      endpoint: /jocawsmaster/api/v1/MasterCatalogData/AircraftRecordCatalogData
       scope: api://${AIRCRAFT_CATALOG_SCOPE}/.default
       user-key: ${AIRCRAFT_CATALOG_USER_KEY}
-      sync-cron: "0 4 */12 * * *"
+      sync-cron: 0 4 */12 * * *
     aircraft-type:
       enabled: true
+      endpoint: /jocawsmaster/api/v1/MasterCatalogData/AircraftTypeCatalogData
       scope: api://${AIRCRAFT_CATALOG_SCOPE}/.default
       user-key: ${AIRCRAFT_CATALOG_USER_KEY}
-      sync-cron: "0 2 */12 * * *"
+      sync-cron: 0 2 */12 * * *
+  crew:
+    enabled: true
+    token-url: https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0/token
+    client-id: ${CLIENT_ID}
+    client-secret: ${CLIENT_SECRET}
+    scope: api://${CREW_SCOPE}/.default
+    crew-on-flight-url: ${CREW_ON_FLIGHT_URL}
+    crew-data-by-crew-id-url: ${CREW_DATA_BY_CREW_ID_URL}
+    user-key: ${CREW_API_USER_KEY}
+    email-encryption-key: ${CREW_EMAIL_ENCRYPTION_KEY}
+  flight-manager:
+    enabled: true
+    token-url: ${FLIGHT_MANAGER_TOKEN_URL}
+    base-url: ${FLIGHT_MANAGER_BASE_URL}
+    user-key: ${FLIGHT_MANAGER_USER_KEY}
   kafka:
     topics:
-      room-active: ${ROOM_ACTIVE_TOPIC:converse.${ENV:test}.flight.room.active.v1.json}
-      room-archive: ${ROOM_ARCHIVE_TOPIC:converse.${ENV:test}.flight.room.archive.v1.json}
-      timeline: converse.${ENV:test}.flight.timeline.v1.json
-      mention-pullin: converse.${ENV:test}.mention.pullin.v1.json
-      session-started: converse.${ENV:test}.user.session.started.v1.json
-      session-closed: converse.${ENV:test}.user.session.closed.v1.json
-      assignment-created: converse.${ENV:test}.assignment.created.v1.json
-      scoring-updated: converse.${ENV:test}.scoring.rules.updated.v1.json
-      audit-logged: converse.${ENV:test}.audit.action.logged.v1.json
+      room-active: converse.${ENV}.flight.room.active.v1.json
+      room-archive: converse.${ENV}.flight.room.archive.v1.json
+      timeline: converse.${ENV}.flight.timeline.v1.json
+      mention-pullin: converse.${ENV}.mention.pullin.v1.json
+      session-started: converse.${ENV}.user.session.started.v1.json
+      session-closed: converse.${ENV}.user.session.closed.v1.json
+      assignment-created: converse.${ENV}.assignment.created.v1.json
+      scoring-updated: converse.${ENV}.scoring.rules.updated.v1.json
+      audit-logged: converse.${ENV}.audit.action.logged.v1.json
   redis:
-    batch-chunk-size: ${REDIS_BATCH_CHUNK_SIZE:2000}
-    flight-desk-map: ${REDIS_KEY_FLIGHT_DESK_MAP:converse.${ENV:test}.flight.desk.map}
-    desk-flight-map: ${REDIS_KEY_DESK_FLIGHT_MAP:converse.${ENV:test}.desk.flight.map}
-    flight-user-map: ${REDIS_KEY_FLIGHT_USER_MAP:converse.${ENV:test}.flight.user.map}
-    user-flight-map: ${REDIS_KEY_USER_FLIGHT_MAP:converse.${ENV:test}.user.flight.map}
+    batch-chunk-size: 2000
+    flight-desk-map: converse.${ENV}.flight.desk.map
+    desk-flight-map: converse.${ENV}.desk.flight.map
+    flight-user-map: converse.${ENV}.flight.user.map
+    user-flight-map: converse.${ENV}.user.flight.map
 
 desk-assignment:
   redis:

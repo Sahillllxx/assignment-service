@@ -18,6 +18,10 @@ public class CommonResponse<T> {
         return CommonResponse.<T>builder().success(true).message(message).data(data).build();
     }
 
+    public static <T> CommonResponse<T> success(String message) {
+        return CommonResponse.<T>builder().success(true).message(message).build();
+    }
+
     public static <T> CommonResponse<T> error(String message) {
         return CommonResponse.<T>builder().success(false).message(message).data(null).build();
     }
