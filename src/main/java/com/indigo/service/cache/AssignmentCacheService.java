@@ -75,6 +75,46 @@ public final class AssignmentCacheService implements CacheClient<RoomActivationC
         }
     }
 
+    public Boolean syncDeskSubscriptionChange(String flightId, FlightAssignment assignment, List<String> removedDeskIds) {
+        Objects.requireNonNull(assignment, "Saved assignment is required");
+        if (!Objects.equals(flightId, assignment.getFlightId()) || flightId == null || flightId.isBlank()) {
+            throw new IllegalArgumentException("Cache key must match saved assignment flight ID");
+        }
+        requireKey(properties.getFlightDeskMap(), CacheConstants.FLIGHT_DESK_MAP);
+        requireKey(properties.getDeskFlightMap(), CacheConstants.DESK_FLIGHT_MAP);
+        Set<String> desks = archiveIds(assignment.getAssignedDeskIds(), false);
+        Set<String> removedDesks = archiveIds(removedDeskIds, false);
+        try {
+            writeFlightMapping(properties.getFlightDeskMap(), flightId, desks);
+            updateReverseMappings(properties.getDeskFlightMap(), flightId, removedDesks, false);
+            updateReverseMappings(properties.getDeskFlightMap(), flightId, desks, true);
+            return true;
+        } catch (DataAccessException exception) {
+            log.error("Failed to sync Redis desk subscription for flightId={}", flightId, exception);
+            return false;
+        }
+    }
+
+    public Boolean syncUserSubscriptionChange(String flightId, FlightAssignment assignment, List<String> removedUserIds) {
+        Objects.requireNonNull(assignment, "Saved assignment is required");
+        if (!Objects.equals(flightId, assignment.getFlightId()) || flightId == null || flightId.isBlank()) {
+            throw new IllegalArgumentException("Cache key must match saved assignment flight ID");
+        }
+        requireKey(properties.getFlightUserMap(), CacheConstants.FLIGHT_USER_MAP);
+        requireKey(properties.getUserFlightMap(), CacheConstants.USER_FLIGHT_MAP);
+        Set<String> users = archiveIds(assignment.getAssignedUserIds(), true);
+        Set<String> removedUsers = archiveIds(removedUserIds, true);
+        try {
+            writeFlightMapping(properties.getFlightUserMap(), flightId, users);
+            updateReverseMappings(properties.getUserFlightMap(), flightId, removedUsers, false);
+            updateReverseMappings(properties.getUserFlightMap(), flightId, users, true);
+            return true;
+        } catch (DataAccessException exception) {
+            log.error("Failed to sync Redis user assignments for flightId={}", flightId, exception);
+            return false;
+        }
+    }
+
     public boolean archiveFlight(String flightId, List<String> previousDeskIds, List<String> previousUserIds) {
         validateKeys();
         Set<String> desks = archiveIds(previousDeskIds, false);

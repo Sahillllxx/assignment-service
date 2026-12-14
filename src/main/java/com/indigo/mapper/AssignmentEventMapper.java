@@ -103,4 +103,24 @@ public final class AssignmentEventMapper {
                 .timestamp(Instant.now())
                 .build();
     }
+
+    public FlightRoomAssignedEvent mapSubscriptionChange(FlightAssignment assignment,
+                                                         AssignmentUpdateReason reason,
+                                                         List<String> addedDeskIds,
+                                                         List<String> removedDeskIds,
+                                                         List<String> removedUserIds) {
+        Objects.requireNonNull(assignment, "Saved assignment is required");
+        Objects.requireNonNull(reason, "Update reason is required");
+        return FlightRoomAssignedEvent.builder()
+                .eventType(AssignmentEventType.ASSIGNMENT_CHANGED)
+                .updateReason(reason)
+                .flightId(assignment.getFlightId())
+                .addedDeskIds(addedDeskIds != null ? addedDeskIds : List.of())
+                .removedDeskIds(removedDeskIds != null ? removedDeskIds : List.of())
+                .assignedDeskIds(assignment.getAssignedDeskIds() != null ? assignment.getAssignedDeskIds() : List.of())
+                .assignedUserIds(assignment.getAssignedUserIds() != null ? assignment.getAssignedUserIds() : List.of())
+                .removedUserIds(removedUserIds != null ? removedUserIds : List.of())
+                .timestamp(Instant.now())
+                .build();
+    }
 }
