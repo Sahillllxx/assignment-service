@@ -19,24 +19,22 @@ public class EventConsumerHandler {
 
     public <E> void handle(EventEnvelope<?> envelope, Acknowledgment acknowledgment,
                            Class<E> eventType, Consumer<E> processor) {
-        if (Objects.isNull(envelope) || Objects.isNull(envelope.getPayload())) {
-            log.warn("Received null or empty {} event payload", eventType.getSimpleName());
-            acknowledge(acknowledgment);
-            return;
-        }
-
-        E event = objectMapper.convertValue(envelope.getPayload(), eventType);
-        if (Objects.isNull(event)) {
-            log.warn("Failed to parse {} from payload", eventType.getSimpleName());
-            acknowledge(acknowledgment);
-            return;
-        }
         try {
+            if (Objects.isNull(envelope) || Objects.isNull(envelope.getPayload())) {
+                log.warn("Received null or empty {} event payload", eventType.getSimpleName());
+                return;
+            }
+
+            E event = objectMapper.convertValue(envelope.getPayload(), eventType);
+            if (Objects.isNull(event)) {
+                log.warn("Failed to parse {} from payload", eventType.getSimpleName());
+                return;
+            }
             processor.accept(event);
-            acknowledge(acknowledgment);
         } catch (RuntimeException exception) {
             log.error("Failed to process {} event", eventType.getSimpleName(), exception);
-            throw exception;
+        } finally {
+            acknowledge(acknowledgment);
         }
     }
 

@@ -16,7 +16,7 @@ public final class TimelineRoomDetailMapper {
         Objects.requireNonNull(context, "Timeline context is required");
         FlightRoomDocument room = Objects.requireNonNull(context.getRoomDocument(), "Flight room is required");
         String aircraftType = room.getAircraftType();
-        if (context.getUpdateReason() == AssignmentUpdateReason.REGISTRATION_CHANGE
+        if (context.getUpdateReason() == AssignmentUpdateReason.TAIL_SWAP
                 && StringUtils.hasText(context.getAircraftType())) {
             aircraftType = context.getAircraftType().trim();
         }
