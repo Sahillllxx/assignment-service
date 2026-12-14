@@ -132,16 +132,20 @@ public final class AssignmentCacheService implements CacheClient<RoomActivationC
         }
     }
 
+    String serializeIds(Set<String> ids) {
+        try {
+            return objectMapper.writeValueAsString(ids);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Failed to serialize Redis assignment IDs", exception);
+        }
+    }
+
     private void writeFlightMapping(String key, String flightId, Set<String> ids) {
         if (ids.isEmpty()) {
             redis.opsForHash().delete(key, flightId);
             return;
         }
-        try {
-            redis.opsForHash().put(key, flightId, objectMapper.writeValueAsString(ids));
-        } catch (JsonProcessingException exception) {
-            throw new IllegalStateException("Failed to serialize Redis assignment IDs", exception);
-        }
+        redis.opsForHash().put(key, flightId, serializeIds(ids));
     }
 
     private void updateReverseMappings(String key, String flightId, Set<String> ids, boolean add) {
@@ -185,7 +189,7 @@ public final class AssignmentCacheService implements CacheClient<RoomActivationC
         return result;
     }
 
-    private Set<String> archiveIds(List<String> ids, boolean normalize) {
+    Set<String> archiveIds(List<String> ids, boolean normalize) {
         Set<String> result = new LinkedHashSet<>();
         if (ids == null) {
             return result;
@@ -198,7 +202,7 @@ public final class AssignmentCacheService implements CacheClient<RoomActivationC
         return result;
     }
 
-    private void validateKeys() {
+    void validateKeys() {
         requireKey(properties.getFlightDeskMap(), CacheConstants.FLIGHT_DESK_MAP);
         requireKey(properties.getDeskFlightMap(), CacheConstants.DESK_FLIGHT_MAP);
         requireKey(properties.getFlightUserMap(), CacheConstants.FLIGHT_USER_MAP);
